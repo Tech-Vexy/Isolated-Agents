@@ -122,9 +122,9 @@ Edit `isolated-agents.yaml` to configure your agents.
     (project_dir / "README.md").write_text(readme)
     
     print(f"✓ Created project: {project_name}")
-    print(f"\nNext steps:")
+    print("\nNext steps:")
     print(f"  cd {project_name}")
-    print(f"  python agent.py")
+    print("  python agent.py")
     
     return 0
 
@@ -137,7 +137,7 @@ def cmd_config_create(args):
     
     if config_path.exists() and not args.force:
         print(f"Error: Configuration file already exists: {config_path}", file=sys.stderr)
-        print(f"Use --force to overwrite", file=sys.stderr)
+        print("Use --force to overwrite", file=sys.stderr)
         return 1
     
     create_default_config(config_path)
@@ -184,7 +184,7 @@ def cmd_run(args):
     
     if not config_path.exists():
         print(f"Error: Configuration file not found: {config_path}", file=sys.stderr)
-        print(f"Create one with: isolated-agents config create", file=sys.stderr)
+        print("Create one with: isolated-agents config create", file=sys.stderr)
         return 1
     
     # Load config
@@ -238,7 +238,7 @@ def cmd_run(args):
     print(f"✓ Agent completed with exit code: {result.exit_code}")
     
     if result.artifacts:
-        print(f"\nArtifacts:")
+        print("\nArtifacts:")
         for name, path in result.artifacts.items():
             print(f"  • {name}: {path}")
     

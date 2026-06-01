@@ -275,12 +275,6 @@ class AgentImportError(IsolatedAgentsError):
         self.agent_name = agent_name
 
 
-class SubAgentCancelledError(RuntimeError):
-    """Raised when a sub-agent is explicitly cancelled via
-    ``SubAgentHandle.cancel()`` and the caller awaits the result.
-    """
-
-
 class WorkingDirectoryError(IsolatedAgentsError):
     """Raised when the specified working directory does not exist."""
     
