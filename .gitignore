@@ -29,12 +29,8 @@ pyvenv.cfg
 # Build / packaging artifacts
 build/
 dist/
-site/
 *.whl
 *.tar.gz
-
-# Mkdocs build output (in addition to /site)
-/site/
 
 # Project-specific scratch / runtime dirs
 output/
@@ -42,7 +38,6 @@ workspace/
 tmp_workspace/
 test_runtime/
 server_agent_workspace/
-bob_sessions/
 .isolated_agents/
 
 # Ad-hoc build / lint / scratch files
