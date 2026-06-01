@@ -71,12 +71,26 @@ _runtime_registry = _RuntimeRegistry()
 
 
 async def get_runtime_async(working_dir: Optional[str | Path] = None) -> AgentRuntime:
-    """Get or create the global AgentRuntime instance (async, thread-safe)."""
+    """Get or create the global AgentRuntime instance (async, thread-safe).
+    
+    Args:
+        working_dir: Optional path to the runtime's working directory.
+        
+    Returns:
+        The singleton `AgentRuntime` instance.
+    """
     return await _runtime_registry.get_async(working_dir)
 
 
 def get_runtime(working_dir: Optional[str | Path] = None) -> AgentRuntime:
-    """Get or create the global AgentRuntime instance (sync, best-effort)."""
+    """Get or create the global AgentRuntime instance (sync, best-effort).
+    
+    Args:
+        working_dir: Optional path to the runtime's working directory.
+        
+    Returns:
+        The singleton `AgentRuntime` instance.
+    """
     return _runtime_registry.get_sync(working_dir)
 
 class AgentRuntime:
@@ -170,6 +184,16 @@ class AgentRuntime:
         
         This manages the entire lifecycle through the runtime's provisioner
         and session manager.
+        
+        Args:
+            agent: The agent callable to execute.
+            policy: Optional execution policy (network, resources, etc.).
+            args: Positional arguments for the agent.
+            kwargs: Keyword arguments for the agent.
+            agent_payload_hex: Optional hex-encoded serialized agent for background spawning.
+            
+        Returns:
+            An `AgentResult` containing the exit code and artifacts.
         """
         # We need to import async_run_agent here to avoid circular dependencies
         from isolated_agents_sdk import async_run_agent
@@ -565,17 +589,33 @@ class AgentRuntime:
         self._hitl_handler = handler
 
     def list_sessions(self) -> List[SessionInfo]:
-        """List all active agent sessions in this runtime."""
+        """List all active agent sessions in this runtime.
+        
+        Returns:
+            A list of `SessionInfo` objects for all currently active sessions.
+        """
         return self.session_manager.list_sessions()
 
     async def cancel_session(self, session_id: str) -> bool:
-        """Cancel a running agent session."""
+        """Cancel a running agent session.
+        
+        Args:
+            session_id: The ID of the session to cancel.
+            
+        Returns:
+            True if cancellation was successful.
+        """
         logger.warning(f"Request to cancel session {session_id}")
         await self.session_manager.complete_session(session_id, exit_code=1, error="Cancelled by runtime.")
         return True
 
     def get_status(self) -> Dict[str, Any]:
-        """Get the current operational status of the runtime."""
+        """Get the current operational status of the runtime.
+        
+        Returns:
+            A dictionary containing runtime health, active session counts,
+            workspace paths, and telemetry statistics.
+        """
         sessions = self.list_sessions()
         
         # Calculate uptime and resource metrics

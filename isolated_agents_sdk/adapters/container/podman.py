@@ -524,26 +524,33 @@ class PodmanAdapter(ContainerRuntimeAdapter):
             stderr_data = bytearray()
 
             async def read_stream(stream, callback, data):
-                while True:
-                    chunk = await stream.read(4096)
-                    if not chunk:
-                        break
-                    data.extend(chunk)
-                    if callback:
-                        try:
-                            callback(chunk.decode(errors="replace"))
-                        except Exception:
-                            pass
+                try:
+                    while True:
+                        chunk = await stream.read(4096)
+                        if not chunk:
+                            break
+                        data.extend(chunk)
+                        if callback:
+                            try:
+                                callback(chunk.decode(errors="replace"))
+                            except Exception:
+                                pass
+                except asyncio.CancelledError:
+                    pass
 
             # Use wait_for on the gather of stream readers and process wait
-            await asyncio.wait_for(
-                asyncio.gather(
-                    read_stream(proc.stdout, on_stdout, stdout_data),
-                    read_stream(proc.stderr, on_stderr, stderr_data),
-                    proc.wait(),
-                ),
-                timeout=timeout,
-            )
+            try:
+                await asyncio.wait_for(
+                    asyncio.gather(
+                        read_stream(proc.stdout, on_stdout, stdout_data),
+                        read_stream(proc.stderr, on_stderr, stderr_data),
+                        proc.wait(),
+                        return_exceptions=True
+                    ),
+                    timeout=timeout,
+                )
+            except asyncio.CancelledError:
+                pass
             
             return bytes(stdout_data), bytes(stderr_data), proc.returncode or 0
         

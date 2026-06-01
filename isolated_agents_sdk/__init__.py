@@ -559,7 +559,19 @@ def schedule_agent_at(
     args: tuple = (),
     kwargs: Optional[Dict[str, Any]] = None,
 ) -> str:
-    """Schedule an agent to run at a specific UTC time."""
+    """Schedule an agent to run at a specific UTC time.
+    
+    Args:
+        run_at: Datetime object indicating when the agent should run.
+        agent: Agent callable or None (if entrypoint in policy).
+        working_dir: Path to the agent workspace.
+        policy: Optional execution policy.
+        args: Positional arguments to pass to the agent.
+        kwargs: Keyword arguments to pass to the agent.
+        
+    Returns:
+        Task ID string.
+    """
     return _agent_scheduler.schedule_at(
         run_at=run_at,
         agent=agent,
@@ -579,7 +591,20 @@ def schedule_agent_interval(
     kwargs: Optional[Dict[str, Any]] = None,
     start_at: Optional[datetime] = None,
 ) -> str:
-    """Schedule an agent to run repeatedly at fixed intervals."""
+    """Schedule an agent to run repeatedly at fixed intervals.
+    
+    Args:
+        interval: Interval in seconds or timedelta between runs.
+        agent: Agent callable or None (if entrypoint in policy).
+        working_dir: Path to the agent workspace.
+        policy: Optional execution policy.
+        args: Positional arguments to pass to the agent.
+        kwargs: Keyword arguments to pass to the agent.
+        start_at: Optional datetime to begin the recurring schedule.
+        
+    Returns:
+        Task ID string.
+    """
     return _agent_scheduler.schedule_interval(
         interval=interval,
         agent=agent,
@@ -592,12 +617,23 @@ def schedule_agent_interval(
 
 
 def cancel_scheduled_agent(task_id: str) -> bool:
-    """Cancel a pending or recurring scheduled agent task."""
+    """Cancel a pending or recurring scheduled agent task.
+    
+    Args:
+        task_id: The ID of the task to cancel.
+        
+    Returns:
+        True if the task was found and canceled, False otherwise.
+    """
     return _agent_scheduler.cancel(task_id)
 
 
 def list_scheduled_agents() -> list[ScheduledTask]:
-    """Return all currently scheduled and completed tasks."""
+    """Return all currently scheduled and completed tasks.
+    
+    Returns:
+        A list of `ScheduledTask` objects representing the scheduler's state.
+    """
     return _agent_scheduler.list_tasks()
 
 
@@ -614,6 +650,9 @@ async def start_agent_daemon(
         working_dir: Host path to the working directory.
         policy: Optional :class:`Policy`.
         spawn_socket_path: Optional path to the host-side spawn socket.
+        
+    Returns:
+        A :class:`SessionInfo` object representing the running background session.
     """
     validated_policy = await _policy_validator.validate(policy)
     

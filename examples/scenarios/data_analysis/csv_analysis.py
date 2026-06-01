@@ -44,7 +44,7 @@ def analyze_csv_agent():
             'sales': [1000 + i * 5 + (i % 30) * 50 + (i % 7) * 20 for i in range(365)],
             'customers': [50 + i // 7 + (i % 10) * 3 for i in range(365)],
             'revenue': [5000 + i * 25 + (i % 15) * 100 for i in range(365)],
-            'region': ['North', 'South', 'East', 'West'][i % 4] for i in range(365)
+            'region': [['North', 'South', 'East', 'West'][i % 4] for i in range(365)]
         })
         csv_path = workspace / "sample_data.csv"
         df.to_csv(csv_path, index=False)

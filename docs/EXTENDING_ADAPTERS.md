@@ -876,7 +876,7 @@ Creating custom adapters involves:
 7. **Test thoroughly** - Write comprehensive tests
 
 For more examples, see:
-- [`isolated_agents_sdk/adapters/container/podman.py`](../isolated_agents_sdk/adapters/container/podman.py)
-- [`isolated_agents_sdk/adapters/storage/local.py`](../isolated_agents_sdk/adapters/storage/local.py)
-- [`isolated_agents_sdk/adapters/audit/file.py`](../isolated_agents_sdk/adapters/audit/file.py)
-- [`isolated_agents_sdk/adapters/policy/default.py`](../isolated_agents_sdk/adapters/policy/default.py)
+- [`isolated_agents_sdk/adapters/container/podman.py`](https://github.com/Tech-Vexy/Isolated-Agents/blob/main/isolated_agents_sdk/adapters/container/podman.py)
+- [`isolated_agents_sdk/adapters/storage/local.py`](https://github.com/Tech-Vexy/Isolated-Agents/blob/main/isolated_agents_sdk/adapters/storage/local.py)
+- [`isolated_agents_sdk/adapters/audit/file.py`](https://github.com/Tech-Vexy/Isolated-Agents/blob/main/isolated_agents_sdk/adapters/audit/file.py)
+- [`isolated_agents_sdk/adapters/policy/default.py`](https://github.com/Tech-Vexy/Isolated-Agents/blob/main/isolated_agents_sdk/adapters/policy/default.py)
