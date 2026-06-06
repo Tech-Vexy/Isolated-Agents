@@ -343,6 +343,18 @@ class PodmanAdapter(ContainerRuntimeAdapter):
         
         await self._run_podman(cmd, timeout=timeout or self._timeout)
 
+
+    async def commit(
+        self,
+        container_id: str,
+        new_image_name: str,
+    ) -> None:
+        """Commit a container's state to a new image."""
+        cmd = ["podman", "commit", container_id, new_image_name]
+        stdout, stderr, returncode = await self._run_podman(cmd)
+        if returncode != 0:
+            raise AdapterOperationError(f"Failed to commit Podman container: {stderr.decode(errors='replace')}")
+
     def destroy_container_sync(
         self,
         container_id: str,

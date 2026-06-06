@@ -268,6 +268,24 @@ class ContainerRuntimeAdapter(BaseAdapter):
         """
         pass
 
+
+    @abstractmethod
+    async def commit(
+        self,
+        container_id: str,
+        new_image_name: str,
+    ) -> None:
+        """Commit a container's state to a new image.
+
+        Args:
+            container_id: Container identifier
+            new_image_name: Name for the new image
+
+        Raises:
+            AdapterOperationError: If commit operation fails
+        """
+        pass
+
     async def list_containers(
         self,
         all: bool = False,
