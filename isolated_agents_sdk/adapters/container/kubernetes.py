@@ -196,6 +196,19 @@ class KubernetesAdapter(ContainerRuntimeAdapter):
         
         await self._run_kubectl(cmd)
 
+
+    async def commit(
+        self,
+        container_id: str,
+        new_image_name: str,
+    ) -> None:
+        """Commit a container's state to a new image.
+
+        Note: Native Kubernetes does not support 'commit' like Docker/Podman.
+        This operation is not supported by the KubernetesAdapter.
+        """
+        raise NotImplementedError("Kubernetes does not natively support container commit")
+
     async def get_container_stats(self, container_id: str) -> ContainerStats:
         """Get K8s stats (requires metrics-server)."""
         cmd = ["kubectl", "top", "pod", container_id, "-n", self._namespace, "--no-headers"]

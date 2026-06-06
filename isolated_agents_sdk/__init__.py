@@ -29,6 +29,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable, Optional, Dict, Any, Union
 
+from isolated_agents_sdk.sandbox import Sandbox, Drive
 from isolated_agents_sdk.models import (
     NetworkPolicy,
     Policy,
@@ -721,6 +722,8 @@ async def start_agent_daemon(
 
 
 __all__ = [
+    "Sandbox",
+    "Drive",
     # Entry-point functions
     "run_agent",
     "async_run_agent",

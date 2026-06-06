@@ -228,6 +228,22 @@ class DockerAdapter(ContainerRuntimeAdapter):
         
         await self._run_docker(cmd)
 
+
+    async def commit(
+        self,
+        container_id: str,
+        new_image_name: str,
+    ) -> None:
+        """Commit a Docker container's state to a new image."""
+        cmd = ["docker"]
+        if self._host:
+            cmd.extend(["-H", self._host])
+        cmd.extend(["commit", container_id, new_image_name])
+
+        _, stderr, returncode = await self._run_docker(cmd)
+        if returncode != 0:
+            raise AdapterOperationError(f"Failed to commit Docker container: {stderr.decode(errors='replace')}")
+
     async def get_container_stats(self, container_id: str) -> ContainerStats:
         """Get stats for Docker container."""
         cmd = ["docker"]
