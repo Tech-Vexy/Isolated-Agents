@@ -343,7 +343,7 @@ def main():
     run_parser.add_argument("--function", help="Function name (defaults to agent name)")
     
     # ps command
-    ps_parser = subparsers.add_parser("ps", help="List running agents")
+    subparsers.add_parser("ps", help="List running agents")
     
     # logs command
     logs_parser = subparsers.add_parser("logs", help="View agent logs")

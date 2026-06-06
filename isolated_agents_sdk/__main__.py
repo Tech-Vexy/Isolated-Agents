@@ -116,7 +116,7 @@ def main():
     config_list.add_argument("-c", "--config", help="Config file path")
     
     # 'ps' command
-    ps_parser = subparsers.add_parser("ps", help="List running agents")
+    subparsers.add_parser("ps", help="List running agents")
 
     args = parser.parse_args()
     
