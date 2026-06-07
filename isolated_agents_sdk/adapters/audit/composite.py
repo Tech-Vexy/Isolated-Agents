@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from typing import Optional, Any
-from datetime import datetime
 
 from isolated_agents_sdk.adapters.audit.base import AuditAdapter
 from isolated_agents_sdk.adapters.audit.types import (
