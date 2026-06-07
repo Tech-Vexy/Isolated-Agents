@@ -204,14 +204,21 @@ class SubAgentClient:
     def save_checkpoint(self, data: Any) -> bool:
         """Send a checkpoint save request to the host daemon."""
         import cloudpickle
+        import hashlib
+        import hmac
         session_id = os.environ.get("ISOLATED_AGENTS_SESSION_ID")
         if not session_id:
             return False
             
+        pickled_data = cloudpickle.dumps(data)
+        secret = os.environ.get("ISOLATED_AGENTS_CHECKPOINT_SECRET", session_id).encode("utf-8")
+        signature = hmac.new(secret, pickled_data, hashlib.sha256).digest()
+        signed_payload = signature + pickled_data
+
         payload = {
             "command": "save_checkpoint",
             "session_id": session_id,
-            "data_payload": cloudpickle.dumps(data).hex(),
+            "data_payload": signed_payload.hex(),
         }
         
         response = self._send_request(payload)
@@ -220,6 +227,8 @@ class SubAgentClient:
     def load_checkpoint(self) -> Optional[Any]:
         """Send a checkpoint load request to the host daemon."""
         import cloudpickle
+        import hashlib
+        import hmac
         session_id = os.environ.get("ISOLATED_AGENTS_SESSION_ID")
         if not session_id:
             return None
@@ -232,7 +241,20 @@ class SubAgentClient:
         response = self._send_request(payload)
         if response.get("status") == "success" and "data_payload" in response:
             try:
-                return cloudpickle.loads(bytes.fromhex(response["data_payload"]))
+                raw_data = bytes.fromhex(response["data_payload"])
+                if len(raw_data) < 32:
+                    logger.warning("Failed to deserialize checkpoint: Payload too short")
+                    return None
+
+                signature, pickled_data = raw_data[:32], raw_data[32:]
+                secret = os.environ.get("ISOLATED_AGENTS_CHECKPOINT_SECRET", session_id).encode("utf-8")
+                expected_signature = hmac.new(secret, pickled_data, hashlib.sha256).digest()
+
+                if not hmac.compare_digest(signature, expected_signature):
+                    logger.warning("Failed to deserialize checkpoint: Signature verification failed")
+                    return None
+
+                return cloudpickle.loads(pickled_data)
             except Exception as e:
                 logger.warning("Failed to deserialize checkpoint: %s", e)
                 return None
