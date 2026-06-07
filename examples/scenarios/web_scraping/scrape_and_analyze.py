@@ -129,12 +129,12 @@ Content: {text[:2000]}"""
 """
         (output_dir / "report.md").write_text(report)
         
-        print(f"✓ All outputs saved successfully")
+        print("✓ All outputs saved successfully")
         print(f"  • scraped_content.txt ({len(text)} chars)")
-        print(f"  • analysis.txt")
-        print(f"  • summary.txt")
-        print(f"  • metadata.json")
-        print(f"  • report.md")
+        print("  • analysis.txt")
+        print("  • summary.txt")
+        print("  • metadata.json")
+        print("  • report.md")
         
         return "Scraping and analysis completed successfully"
         

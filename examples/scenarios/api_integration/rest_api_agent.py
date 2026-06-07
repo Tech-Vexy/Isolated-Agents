@@ -80,7 +80,7 @@ def rest_api_agent():
                         
                 except requests.exceptions.Timeout:
                     if attempt < max_retries - 1:
-                        print(f"  Timeout, retrying...")
+                        print("  Timeout, retrying...")
                         time.sleep(1)
                     else:
                         raise
@@ -223,7 +223,7 @@ Generated: {datetime.now().isoformat()}
             report += f"- **Company**: {user.get('company', {}).get('name', 'N/A')}\n"
             report += f"- **Website**: {user.get('website', 'N/A')}\n"
         
-        report += f"""
+        report += """
 
 ## API Client Features
 
