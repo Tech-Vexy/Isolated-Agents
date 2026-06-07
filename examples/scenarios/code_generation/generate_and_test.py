@@ -92,7 +92,7 @@ Return ONLY the Python code, no explanations."""
                 if isinstance(node, ast.FunctionDef):
                     function_name = node.name
                     break
-        except:
+        except Exception:
             pass
         
         print(f"✓ Detected function: {function_name or 'unknown'}")
@@ -203,7 +203,7 @@ Format as Markdown."""
         doc_response = llm.invoke(doc_prompt)
         documentation = doc_response.content
         
-        print(f"✓ Generated documentation")
+        print("✓ Generated documentation")
         
         # Prepare outputs
         output_dir = Path("/output")

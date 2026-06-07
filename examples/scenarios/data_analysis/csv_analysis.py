@@ -100,7 +100,7 @@ def analyze_csv_agent():
                 axes[0].set_xlabel("Date")
                 axes[0].set_ylabel("Values")
                 axes[0].legend()
-            except:
+            except Exception:
                 df[numeric_cols[:3]].plot(ax=axes[0])
                 axes[0].set_title("Line Plot", fontsize=14, fontweight='bold')
         else:
