@@ -8,10 +8,12 @@ import logging
 import json
 from isolated_agents_sdk import AgentRuntime, Policy, setup_logging
 
+
 def noisy_agent():
     """Agent that generates some logs."""
     print("Agent is doing things...")
     return "Done"
+
 
 def violating_agent():
     """Agent that will trigger a policy violation (simulated)."""
@@ -19,6 +21,7 @@ def violating_agent():
     # Here we show how the runtime observes the audit event.
     print("Agent finished.")
     return "Check violations count"
+
 
 async def main():
     # 1. Setup structured logging for the host
@@ -39,7 +42,7 @@ async def main():
             event_type="resource_limit_exceeded",
             session_id="obs-task-1",
             agent_id="violator",
-            payload={"violation_type": "oom_kill", "attempted_action": "malloc"}
+            payload={"violation_type": "oom_kill", "attempted_action": "malloc"},
         )
 
         # 3. Retrieve real-time telemetry from the Runtime API
@@ -54,6 +57,6 @@ async def main():
     finally:
         await runtime.stop()
 
+
 if __name__ == "__main__":
     asyncio.run(main())
-

@@ -190,6 +190,7 @@ async def example_5_adapter_operations():
 
     # Query audit events
     from isolated_agents_sdk.adapters.audit.types import AuditQuery
+
     query = AuditQuery(session_id="demo-session")
     events = await audit.query_events(query)
     print(f"  Found {len(events)} audit events")
@@ -210,6 +211,7 @@ async def example_5_adapter_operations():
 
     # Cleanup
     import shutil
+
     if Path("./demo_storage").exists():
         shutil.rmtree("./demo_storage")
     if Path("./demo_logs").exists():
@@ -229,16 +231,10 @@ async def example_6_switching_adapters():
     registry = get_registry()
 
     # Register multiple storage adapters
-    local_storage = AdapterFactory.create_storage_adapter(
-        "local",
-        base_path="./storage1"
-    )
+    local_storage = AdapterFactory.create_storage_adapter("local", base_path="./storage1")
     registry.register_storage_adapter("local1", local_storage)
 
-    local_storage2 = AdapterFactory.create_storage_adapter(
-        "local",
-        base_path="./storage2"
-    )
+    local_storage2 = AdapterFactory.create_storage_adapter("local", base_path="./storage2")
     registry.register_storage_adapter("local2", local_storage2)
 
     # Use first storage adapter

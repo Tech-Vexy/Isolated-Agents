@@ -4,10 +4,12 @@ import logging
 import asyncio
 from isolated_agents_sdk import setup_logging, run_agent, Policy
 
+
 def simple_agent():
     # Inside the agent, we just do something
     print("Agent is running...")
     return {"status": "success"}
+
 
 async def main():
     # 1. Enable structured logging
@@ -27,6 +29,6 @@ async def main():
 
     logger.info("Demo completed")
 
+
 if __name__ == "__main__":
     asyncio.run(main())
-

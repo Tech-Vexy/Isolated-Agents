@@ -14,6 +14,7 @@ from isolated_agents_sdk.models import AgentResult
 
 F = TypeVar("F", bound=Callable[..., Any])
 
+
 def _run_sync(coro):
     """Safely run a coroutine from a synchronous context, even if a loop is already running."""
     try:
@@ -61,6 +62,7 @@ def chain(
         def content_pipeline(topic: str):
             pass
     """
+
     def decorator(func: F) -> Callable[..., Any]:
         @functools.wraps(func)
         async def async_wrapper(*args: Any, **kwargs: Any) -> List[AgentResult]:
@@ -79,7 +81,7 @@ def chain(
                 else:
                     res = agent(*current_args, **current_kwargs)
                 results.append(res)
-            
+
             return results
 
         @functools.wraps(func)
@@ -100,18 +102,19 @@ def chain(
 
                 res = agent(*current_args, **current_kwargs)
                 results.append(res)
-            
+
             return results
 
         # Decide which wrapper to return based on the original function type.
         # If the USER defined 'async def func', they want an async result.
         if inspect.iscoroutinefunction(func):
             return async_wrapper
-        
+
         # If it's a 'def func', they want a sync call.
         return sync_wrapper
 
     return decorator
+
 
 def parallel(
     agents: List[Callable],
@@ -123,24 +126,29 @@ def parallel(
         agents: List of agent callables to execute in parallel.
         max_concurrent: Maximum number of concurrent agents (None for unlimited).
     """
+
     def decorator(func: F) -> Callable[..., Any]:
         @functools.wraps(func)
         async def async_wrapper(*args: Any, **kwargs: Any) -> List[AgentResult]:
             if max_concurrent:
                 semaphore = asyncio.Semaphore(max_concurrent)
+
                 async def sem_agent(a):
                     async with semaphore:
                         if inspect.iscoroutinefunction(a):
                             return await a(*args, **kwargs)
                         return a(*args, **kwargs)
+
                 tasks = [sem_agent(agent) for agent in agents]
             else:
+
                 async def maybe_async(a):
                     if inspect.iscoroutinefunction(a):
                         return await a(*args, **kwargs)
                     return a(*args, **kwargs)
+
                 tasks = [maybe_async(agent) for agent in agents]
-            
+
             return await asyncio.gather(*tasks)
 
         @functools.wraps(func)
@@ -157,9 +165,10 @@ def parallel(
 class StateGraph:
     """Graph-based multi-agent orchestrator.
 
-    Allows defining nodes (agents) and transitions (edges) and maintains 
+    Allows defining nodes (agents) and transitions (edges) and maintains
     a shared state across the execution.
     """
+
     def __init__(self, state_schema: Any = None):
         self.nodes: Dict[str, Callable] = {}
         self.edges: Dict[str, str] = {}
@@ -197,13 +206,13 @@ class StateGraph:
             current_state = initial_state or {}
             if not isinstance(current_state, dict):
                 current_state = {"input": current_state}
-            
+
             # Mix in extra kwargs into state
             current_state.update(kwargs)
-            
+
             current_node = self.entry_point
             steps = 0
-            
+
             while current_node and current_node != self.finish_node:
                 if steps >= max_steps:
                     raise RuntimeError(
@@ -211,15 +220,15 @@ class StateGraph:
                         "Possible infinite loop or complex graph without enough steps."
                     )
                 steps += 1
-                
+
                 agent = self.nodes[current_node]
-                
+
                 # 1. Execute the agent node
                 if inspect.iscoroutinefunction(agent):
                     res = await agent(current_state)
                 else:
                     res = agent(current_state)
-                
+
                 # 2. Update state from result
                 if isinstance(res, AgentResult):
                     # If AgentResult, we prefer the 'output' field if it is a dict
@@ -231,7 +240,7 @@ class StateGraph:
                     current_state.update(res)
                 else:
                     current_state[f"{current_node}_result"] = res
-                
+
                 # 3. Determine next node
                 if current_node in self.conditional_edges:
                     router, mapping = self.conditional_edges[current_node]
@@ -241,7 +250,7 @@ class StateGraph:
                     current_node = self.edges[current_node]
                 else:
                     current_node = self.finish_node
-            
+
             return current_state
-            
+
         return runnable

@@ -97,6 +97,7 @@ try:
         AdapterConfig,
         get_registry,
     )
+
     _ADAPTERS_AVAILABLE = True
     _get_registry = get_registry
     _AdapterConfig = AdapterConfig
@@ -119,17 +120,18 @@ _adapter_config_applied = False
 # Adapter Configuration API
 # ---------------------------------------------------------------------------
 
+
 def configure_adapters(
     config: Optional[Dict[str, Any]] = None,
     config_file: Optional[str | Path] = None,
     from_env: bool = False,
 ) -> None:
     """Configure adapters for the SDK (optional, backward compatible).
-    
+
     This function allows you to configure custom adapters for container runtime,
     storage, audit logging, and policy validation. If not called, the SDK uses
     default implementations (Podman, local filesystem, file-based audit, schema validation).
-    
+
     Args:
         config: Dictionary with adapter configuration. Example:
             {
@@ -143,11 +145,11 @@ def configure_adapters(
             }
         config_file: Path to YAML or JSON configuration file
         from_env: Load configuration from environment variables (ISOLATED_AGENTS_*)
-    
+
     Raises:
         ImportError: If adapter support is not available
         ValueError: If configuration is invalid
-    
+
     Example:
         >>> configure_adapters(config={
         ...     "container": {"type": "podman"},
@@ -155,15 +157,15 @@ def configure_adapters(
         ... })
     """
     global _adapter_config_applied
-    
+
     if not _ADAPTERS_AVAILABLE or _get_registry is None or _AdapterConfig is None:
         raise ImportError(
             "Adapter support is not available. "
             "Ensure isolated_agents_sdk.adapters package is installed."
         )
-    
+
     registry = _get_registry()
-    
+
     # Load configuration
     if config_file:
         adapter_config = _AdapterConfig.from_file(str(config_file))
@@ -173,7 +175,7 @@ def configure_adapters(
         adapter_config = _AdapterConfig.from_dict(config)
     else:
         raise ValueError("Must provide config, config_file, or from_env=True")
-    
+
     # Initialize adapters in registry
     registry.initialize_from_config(adapter_config)
     _adapter_config_applied = True
@@ -181,10 +183,10 @@ def configure_adapters(
 
 def get_adapter_registry() -> Optional[Any]:
     """Get the global adapter registry (if adapters are available).
-    
+
     Returns:
         AdapterRegistry instance or None if adapters not available
-    
+
     Example:
         >>> registry = get_adapter_registry()
         >>> if registry:
@@ -198,6 +200,7 @@ def get_adapter_registry() -> Optional[Any]:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def run_agent(
     agent: Optional[Callable],
@@ -237,11 +240,11 @@ def run_agent(
         OutputSizeLimitError: If output exceeds the policy's ``max_output_bytes`` limit.
         RuntimeError: If called from within a running asyncio event loop.  Use
             ``await async_run_agent(...)`` instead in that context.
-    
+
     Example:
         >>> # Basic usage (uses default adapters)
         >>> result = run_agent(my_agent, "./workspace")
-        
+
         >>> # With custom adapter configuration
         >>> result = run_agent(
         ...     my_agent,
@@ -307,22 +310,24 @@ async def async_run_agent(
     registry = get_adapter_registry() if _ADAPTERS_AVAILABLE else None
     container_adapter = registry.get_container_adapter() if registry else None
     # If host_output_path is provided, we'll let OutputCollector create a local adapter for it
-    storage_adapter = registry.get_storage_adapter() if (registry and not host_output_path) else None
-    
+    storage_adapter = (
+        registry.get_storage_adapter() if (registry and not host_output_path) else None
+    )
+
     validated_policy = await _policy_validator.validate(policy)
-    
+
     # Advanced Logging: Setup audit logger with telemetry if enabled
     if audit_logger:
-        pass # use the passed in logger
+        pass  # use the passed in logger
     elif validated_policy.enable_telemetry and _ADAPTERS_AVAILABLE:
         from isolated_agents_sdk.adapters.audit.file import FileAuditAdapter
         from isolated_agents_sdk.adapters.audit.telemetry import TelemetryAuditAdapter
         from isolated_agents_sdk.adapters.audit.composite import CompositeAuditAdapter
-        
+
         adapters = [TelemetryAuditAdapter()]
         if validated_policy.log_output_path:
             adapters.append(FileAuditAdapter(log_file=validated_policy.log_output_path))
-        
+
         audit_logger = AuditLogger(adapter=CompositeAuditAdapter(adapters))
     else:
         audit_logger = AuditLogger(log_output_path=validated_policy.log_output_path)
@@ -333,6 +338,7 @@ async def async_run_agent(
     # Handle Sub-Agent Spawn Socket if enabled but no path provided (Host-initiated)
     if validated_policy.allow_sub_agents and not spawn_socket_path:
         from isolated_agents_sdk.runtime import get_runtime_async
+
         runtime = await get_runtime_async(working_dir=working_dir)
         if not runtime._is_running:
             await runtime.start()
@@ -351,8 +357,8 @@ async def async_run_agent(
         payload={
             "runtime": container_adapter.get_adapter_name() if container_adapter else "Podman",
             "storage": "Local Filesystem",
-            "logger": "Composite" if validated_policy.enable_telemetry else "File"
-        }
+            "logger": "Composite" if validated_policy.enable_telemetry else "File",
+        },
     )
 
     # Log policy details for telemetry
@@ -364,14 +370,11 @@ async def async_run_agent(
             "cpu_cores": validated_policy.cpu_cores,
             "memory_mb": validated_policy.memory_mb,
             "network_enabled": not validated_policy.network.disabled,
-            "timeout_seconds": validated_policy.timeout_seconds
-        }
+            "timeout_seconds": validated_policy.timeout_seconds,
+        },
     )
 
-    provisioner = ContainerProvisioner(
-        adapter=container_adapter,
-        audit_logger=audit_logger
-    )
+    provisioner = ContainerProvisioner(adapter=container_adapter, audit_logger=audit_logger)
     handle = await provisioner.provision(
         working_dir=working_dir,
         policy=validated_policy,
@@ -380,11 +383,7 @@ async def async_run_agent(
         spawn_socket_path=spawn_socket_path,
     )
 
-    runner = AgentRunner(
-        handle=handle,
-        adapter=container_adapter,
-        audit_logger=audit_logger
-    )
+    runner = AgentRunner(handle=handle, adapter=container_adapter, audit_logger=audit_logger)
 
     # Update global session manager with current adapter if needed
     if container_adapter:
@@ -424,7 +423,7 @@ async def async_run_agent(
         collector = OutputCollector(
             container_adapter=container_adapter,
             storage_adapter=storage_adapter,
-            audit_logger=audit_logger
+            audit_logger=audit_logger,
         )
 
         # If host_output_path is not provided, create a temporary directory
@@ -508,9 +507,10 @@ async def sync_artifact(
 
 _agent_scheduler = AgentScheduler(async_run_agent)
 
+
 async def start_scheduler() -> None:
     """Start the background agent scheduler.
-    
+
     Must be called within an active asyncio event loop.
     """
     await _agent_scheduler.start()
@@ -530,14 +530,14 @@ def schedule_agent_in(
     kwargs: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Schedule an agent to run after a delay.
-    
+
     Args:
         delay: Delay in seconds or timedelta.
         agent: Agent callable or None (if entrypoint in policy).
         working_dir: Path to the agent workspace.
         policy: Optional execution policy.
         args/kwargs: Agent arguments.
-        
+
     Returns:
         Task ID string.
     """
@@ -547,7 +547,7 @@ def schedule_agent_in(
         working_dir=str(working_dir),
         policy=policy,
         args=args,
-        kwargs=kwargs
+        kwargs=kwargs,
     )
 
 
@@ -560,7 +560,7 @@ def schedule_agent_at(
     kwargs: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Schedule an agent to run at a specific UTC time.
-    
+
     Args:
         run_at: Datetime object indicating when the agent should run.
         agent: Agent callable or None (if entrypoint in policy).
@@ -568,7 +568,7 @@ def schedule_agent_at(
         policy: Optional execution policy.
         args: Positional arguments to pass to the agent.
         kwargs: Keyword arguments to pass to the agent.
-        
+
     Returns:
         Task ID string.
     """
@@ -578,7 +578,7 @@ def schedule_agent_at(
         working_dir=str(working_dir),
         policy=policy,
         args=args,
-        kwargs=kwargs
+        kwargs=kwargs,
     )
 
 
@@ -592,7 +592,7 @@ def schedule_agent_interval(
     start_at: Optional[datetime] = None,
 ) -> str:
     """Schedule an agent to run repeatedly at fixed intervals.
-    
+
     Args:
         interval: Interval in seconds or timedelta between runs.
         agent: Agent callable or None (if entrypoint in policy).
@@ -601,7 +601,7 @@ def schedule_agent_interval(
         args: Positional arguments to pass to the agent.
         kwargs: Keyword arguments to pass to the agent.
         start_at: Optional datetime to begin the recurring schedule.
-        
+
     Returns:
         Task ID string.
     """
@@ -612,16 +612,16 @@ def schedule_agent_interval(
         policy=policy,
         args=args,
         kwargs=kwargs,
-        start_at=start_at
+        start_at=start_at,
     )
 
 
 def cancel_scheduled_agent(task_id: str) -> bool:
     """Cancel a pending or recurring scheduled agent task.
-    
+
     Args:
         task_id: The ID of the task to cancel.
-        
+
     Returns:
         True if the task was found and canceled, False otherwise.
     """
@@ -630,7 +630,7 @@ def cancel_scheduled_agent(task_id: str) -> bool:
 
 def list_scheduled_agents() -> list[ScheduledTask]:
     """Return all currently scheduled and completed tasks.
-    
+
     Returns:
         A list of `ScheduledTask` objects representing the scheduler's state.
     """
@@ -650,22 +650,22 @@ async def start_agent_daemon(
         working_dir: Host path to the working directory.
         policy: Optional :class:`Policy`.
         spawn_socket_path: Optional path to the host-side spawn socket.
-        
+
     Returns:
         A :class:`SessionInfo` object representing the running background session.
     """
     validated_policy = await _policy_validator.validate(policy)
-    
+
     # Advanced Logging: Setup audit logger with telemetry if enabled
     if validated_policy.enable_telemetry and _ADAPTERS_AVAILABLE:
         from isolated_agents_sdk.adapters.audit.file import FileAuditAdapter
         from isolated_agents_sdk.adapters.audit.telemetry import TelemetryAuditAdapter
         from isolated_agents_sdk.adapters.audit.composite import CompositeAuditAdapter
-        
+
         adapters = [TelemetryAuditAdapter()]
         if validated_policy.log_output_path:
             adapters.append(FileAuditAdapter(log_file=validated_policy.log_output_path))
-        
+
         audit_logger = AuditLogger(adapter=CompositeAuditAdapter(adapters))
     else:
         audit_logger = AuditLogger(log_output_path=validated_policy.log_output_path)

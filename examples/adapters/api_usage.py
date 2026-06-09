@@ -26,6 +26,7 @@ def my_agent():
 # Example 1: Basic usage (backward compatible - no adapter configuration)
 # ---------------------------------------------------------------------------
 
+
 def example_basic():
     """Basic usage without adapter configuration (uses defaults)."""
     print("Example 1: Basic usage (backward compatible)")
@@ -45,34 +46,20 @@ def example_basic():
 # Example 2: Global adapter configuration
 # ---------------------------------------------------------------------------
 
+
 def example_global_config():
     """Configure adapters globally for all subsequent runs."""
     print("Example 2: Global adapter configuration")
 
     # Configure adapters once at application startup
-    configure_adapters(config={
-        "container": {
-            "type": "podman",
-            "config": {
-                "base_image": "python:3.11-slim"
-            }
-        },
-        "storage": {
-            "type": "local",
-            "config": {
-                "base_path": "/tmp/agent_storage"
-            }
-        },
-        "audit": {
-            "type": "file",
-            "config": {
-                "log_path": "./audit.log"
-            }
-        },
-        "policy": {
-            "type": "default"
+    configure_adapters(
+        config={
+            "container": {"type": "podman", "config": {"base_image": "python:3.11-slim"}},
+            "storage": {"type": "local", "config": {"base_path": "/tmp/agent_storage"}},
+            "audit": {"type": "file", "config": {"log_path": "./audit.log"}},
+            "policy": {"type": "default"},
         }
-    })
+    )
 
     # All subsequent runs use the configured adapters
     result = run_agent(
@@ -88,6 +75,7 @@ def example_global_config():
 # Example 3: Per-run adapter configuration
 # ---------------------------------------------------------------------------
 
+
 def example_per_run_config():
     """Configure adapters for a specific run only."""
     print("Example 3: Per-run adapter configuration")
@@ -99,7 +87,7 @@ def example_per_run_config():
         adapter_config={
             "container": {"type": "podman"},
             "storage": {"type": "local"},
-        }
+        },
     )
 
     print(f"Exit code: {result.exit_code}")
@@ -109,6 +97,7 @@ def example_per_run_config():
 # ---------------------------------------------------------------------------
 # Example 4: Configuration from file
 # ---------------------------------------------------------------------------
+
 
 def example_config_from_file():
     """Load adapter configuration from a YAML or JSON file."""
@@ -129,6 +118,7 @@ def example_config_from_file():
 # ---------------------------------------------------------------------------
 # Example 5: Configuration from environment variables
 # ---------------------------------------------------------------------------
+
 
 def example_config_from_env():
     """Load adapter configuration from environment variables."""
@@ -155,6 +145,7 @@ def example_config_from_env():
 # Example 6: Async API with adapter configuration
 # ---------------------------------------------------------------------------
 
+
 async def example_async_with_adapters():
     """Use async API with adapter configuration."""
     print("Example 6: Async API with adapters")
@@ -166,7 +157,7 @@ async def example_async_with_adapters():
         adapter_config={
             "container": {"type": "podman"},
             "storage": {"type": "local"},
-        }
+        },
     )
 
     print(f"Exit code: {result.exit_code}")
@@ -176,6 +167,7 @@ async def example_async_with_adapters():
 # ---------------------------------------------------------------------------
 # Example 7: Accessing the adapter registry
 # ---------------------------------------------------------------------------
+
 
 def example_registry_access():
     """Access the adapter registry for advanced use cases."""
@@ -205,6 +197,7 @@ def example_registry_access():
 # Example 8: Mixed usage (backward compatible)
 # ---------------------------------------------------------------------------
 
+
 def example_mixed_usage():
     """Mix old and new API styles (fully backward compatible)."""
     print("Example 8: Mixed usage")
@@ -218,9 +211,7 @@ def example_mixed_usage():
 
     # New style - with adapter configuration
     result2 = run_agent(
-        agent=my_agent,
-        working_dir="./workspace",
-        adapter_config={"container": {"type": "podman"}}
+        agent=my_agent, working_dir="./workspace", adapter_config={"container": {"type": "podman"}}
     )
     print(f"New style exit code: {result2.exit_code}")
 
@@ -231,14 +222,13 @@ def example_mixed_usage():
 # Example 9: Error handling
 # ---------------------------------------------------------------------------
 
+
 def example_error_handling():
     """Handle errors when adapter support is not available."""
     print("Example 9: Error handling")
 
     try:
-        configure_adapters(config={
-            "container": {"type": "podman"}
-        })
+        configure_adapters(config={"container": {"type": "podman"}})
         print("Adapters configured successfully")
     except ImportError as e:
         print(f"Adapter support not available: {e}")
@@ -257,6 +247,7 @@ def example_error_handling():
 # ---------------------------------------------------------------------------
 # Example 10: Production deployment pattern
 # ---------------------------------------------------------------------------
+
 
 def example_production_pattern():
     """Recommended pattern for production deployments."""
@@ -294,6 +285,7 @@ def example_production_pattern():
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def main():
     """Run all examples."""
