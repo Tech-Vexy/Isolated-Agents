@@ -33,7 +33,6 @@ from isolated_agents_sdk.models import AgentResult, Policy, CONTAINER_OUTPUT_PAT
 
 # Detect if adapters are available
 try:
-    from isolated_agents_sdk.adapters.factory import AdapterFactory
     from isolated_agents_sdk.adapters.registry import get_registry as _get_registry
     _ADAPTERS_AVAILABLE = True
 except ImportError:
