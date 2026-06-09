@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
+
 def rag_agent():
     """RAG agent with FAISS vector store."""
     import os as _os
@@ -20,6 +21,7 @@ def rag_agent():
 
     if use_groq:
         from langchain_groq import ChatGroq
+
         llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0)
         # For embeddings with Groq, we'd need another provider or local.
         # For this example, let's try to use a very small local embedding if possible,
@@ -30,12 +32,15 @@ def rag_agent():
         # or use HuggingFace if they have it.
         try:
             from langchain_community.embeddings import DeterministicFakeEmbedding
+
             embeddings = DeterministicFakeEmbedding(size=1536)
         except ImportError:
             from langchain_openai import OpenAIEmbeddings
+
             embeddings = OpenAIEmbeddings()
     else:
         from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+
         llm = ChatOpenAI(model="gpt-4", temperature=0)
         embeddings = OpenAIEmbeddings()
 
@@ -61,10 +66,7 @@ def rag_agent():
         raise ValueError("No documents found to process")
 
     # Split documents
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200
-    )
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
     splits = text_splitter.create_documents(documents)
 
     print(f"[*] Split {len(documents)} documents into {len(splits)} chunks")
@@ -74,9 +76,7 @@ def rag_agent():
 
     # Create QA chain
     qa_chain = RetrievalQA.from_chain_type(
-        llm=llm,
-        retriever=vectorstore.as_retriever(),
-        return_source_documents=True
+        llm=llm, retriever=vectorstore.as_retriever(), return_source_documents=True
     )
 
     # Query
@@ -125,10 +125,7 @@ if __name__ == "__main__":
     print(f"Launching RAG agent using {provider} in isolated container...")
 
     # Prepare policy configuration
-    allowed_endpoints = [
-        "pypi.org:443",
-        "files.pythonhosted.org:443"
-    ]
+    allowed_endpoints = ["pypi.org:443", "files.pythonhosted.org:443"]
     if use_groq:
         allowed_endpoints.append("api.groq.com:443")
     else:
@@ -139,7 +136,7 @@ if __name__ == "__main__":
         "langchain==0.3.7",
         "langchain-community",
         "faiss-cpu",
-        "numpy<2.0.0" # FAISS/LangChain sometimes sensitive to numpy 2.0
+        "numpy<2.0.0",  # FAISS/LangChain sometimes sensitive to numpy 2.0
     ]
     if use_groq:
         pip_packages.append("langchain-groq")
@@ -154,13 +151,10 @@ if __name__ == "__main__":
         policy=Policy(
             cpu_cores=4.0,
             memory_mb=2048,
-            network=NetworkPolicy(
-                disabled=False,
-                allowed_endpoints=allowed_endpoints
-            ),
+            network=NetworkPolicy(disabled=False, allowed_endpoints=allowed_endpoints),
             allowed_env_vars=allowed_env_vars,
             pip_packages=pip_packages,
-        )
+        ),
     )
 
     print(f"\n[*] Agent completed with exit code {result.exit_code}")

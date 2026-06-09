@@ -39,11 +39,7 @@ def producer_agent():
     redis_host = os.environ.get("REDIS_HOST", "localhost")
     redis_port = int(os.environ.get("REDIS_PORT", "6379"))
 
-    r = redis.Redis(
-        host=redis_host,
-        port=redis_port,
-        decode_responses=True
-    )
+    r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
 
     # Test connection
     try:
@@ -70,7 +66,7 @@ def producer_agent():
             "action": "process",
             "data": f"Item {i}",
             "priority": i % 3,
-            "timestamp": time.time()
+            "timestamp": time.time(),
         }
 
         # Publish to channel
@@ -110,11 +106,7 @@ def consumer_agent():
     redis_host = os.environ.get("REDIS_HOST", "localhost")
     redis_port = int(os.environ.get("REDIS_PORT", "6379"))
 
-    r = redis.Redis(
-        host=redis_host,
-        port=redis_port,
-        decode_responses=True
-    )
+    r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
 
     # Test connection
     try:
@@ -156,20 +148,22 @@ def consumer_agent():
             if shutdown_requested:
                 break
 
-            if message['type'] == 'message':
-                data = json.loads(message['data'])
+            if message["type"] == "message":
+                data = json.loads(message["data"])
 
                 # Process message
                 result = {
-                    "message_id": data['id'],
-                    "action": data['action'],
-                    "data": data['data'],
-                    "status": "processed"
+                    "message_id": data["id"],
+                    "action": data["action"],
+                    "data": data["data"],
+                    "status": "processed",
                 }
                 results.append(result)
                 messages_received += 1
 
-                print(f"✓ Message {data['id']:2d} received  | Priority: {data['priority']} | Data: {data['data']}")
+                print(
+                    f"✓ Message {data['id']:2d} received  | Priority: {data['priority']} | Data: {data['data']}"
+                )
 
                 # Stop after 10 messages
                 if messages_received >= 10:
@@ -187,10 +181,9 @@ def consumer_agent():
     print(f"✓ Received {messages_received} messages")
 
     # Save results
-    results_text = "\n".join([
-        f"Message {r['message_id']}: {r['data']} - {r['status']}"
-        for r in results
-    ])
+    results_text = "\n".join(
+        [f"Message {r['message_id']}: {r['data']} - {r['status']}" for r in results]
+    )
     (output_dir / "consumer_results.txt").write_text(results_text)
 
     summary = f"""Consumer Agent Summary
@@ -223,12 +216,12 @@ if __name__ == "__main__":
     redis_host = os.environ.get("REDIS_HOST", "localhost")
     redis_port = os.environ.get("REDIS_PORT", "6379")
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print("Redis Pub/Sub Agent Communication Example")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
     print(f"Mode: {mode.upper()}")
     print(f"Redis: {redis_host}:{redis_port}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
     # Select agent
     agent_func = producer_agent if mode == "producer" else consumer_agent
@@ -243,19 +236,16 @@ if __name__ == "__main__":
         working_dir="./workspace",
         host_output_path=output,
         policy=Policy(
-            network=NetworkPolicy(
-                disabled=False,
-                allowed_endpoints=[f"{redis_host}:{redis_port}"]
-            ),
+            network=NetworkPolicy(disabled=False, allowed_endpoints=[f"{redis_host}:{redis_port}"]),
             allowed_env_vars=["REDIS_HOST", "REDIS_PORT"],
             pip_packages=["redis"],
             timeout_seconds=120 if mode == "consumer" else 60,
-        )
+        ),
     )
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"{mode.upper()} Agent completed with exit code: {result.exit_code}")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
     if result.artifacts:
         print("\nOutput artifacts:")

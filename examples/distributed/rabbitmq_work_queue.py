@@ -72,17 +72,17 @@ def producer_agent():
             "operation": "process_data",
             "data": f"Task {i}",
             "complexity": i % 5,  # 0-4 complexity levels
-            "timestamp": time.time()
+            "timestamp": time.time(),
         }
 
         # Publish with persistence
         channel.basic_publish(
-            exchange='',
+            exchange="",
             routing_key=queue_name,
             body=json.dumps(task),
             properties=pika.BasicProperties(
                 delivery_mode=2,  # Make message persistent
-            )
+            ),
         )
         tasks_sent += 1
 
@@ -174,17 +174,17 @@ def worker_agent():
         print(f"✓ Task {task['id']:2d} received | Complexity: {task['complexity']} | Processing...")
 
         # Simulate processing time based on complexity
-        processing_time = task['complexity'] * 0.5
+        processing_time = task["complexity"] * 0.5
         time.sleep(processing_time)
 
         # Process task
         result = {
-            "task_id": task['id'],
+            "task_id": task["id"],
             "worker_id": worker_id,
-            "operation": task['operation'],
-            "data": task['data'],
+            "operation": task["operation"],
+            "data": task["data"],
             "processing_time": processing_time,
-            "status": "completed"
+            "status": "completed",
         }
         results.append(result)
         tasks_processed += 1
@@ -214,10 +214,12 @@ def worker_agent():
     print(f"✓ Worker {worker_id} processed {tasks_processed} tasks")
 
     # Save results
-    results_text = "\n".join([
-        f"Task {r['task_id']}: {r['data']} - {r['status']} in {r['processing_time']:.1f}s"
-        for r in results
-    ])
+    results_text = "\n".join(
+        [
+            f"Task {r['task_id']}: {r['data']} - {r['status']} in {r['processing_time']:.1f}s"
+            for r in results
+        ]
+    )
     (output_dir / f"worker_{worker_id}_results.txt").write_text(results_text)
 
     summary = f"""Worker Agent Summary
@@ -251,12 +253,12 @@ if __name__ == "__main__":
     rabbitmq_host = os.environ.get("RABBITMQ_HOST", "localhost")
     rabbitmq_port = os.environ.get("RABBITMQ_PORT", "5672")
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print("RabbitMQ Work Queue Agent Communication Example")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
     print(f"Mode: {mode.upper()}")
     print(f"RabbitMQ: {rabbitmq_host}:{rabbitmq_port}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
     # Select agent
     agent_func = producer_agent if mode == "producer" else worker_agent
@@ -272,18 +274,17 @@ if __name__ == "__main__":
         host_output_path=output,
         policy=Policy(
             network=NetworkPolicy(
-                disabled=False,
-                allowed_endpoints=[f"{rabbitmq_host}:{rabbitmq_port}"]
+                disabled=False, allowed_endpoints=[f"{rabbitmq_host}:{rabbitmq_port}"]
             ),
             allowed_env_vars=["RABBITMQ_HOST", "RABBITMQ_PORT"],
             pip_packages=["pika"],
             timeout_seconds=180 if mode == "worker" else 60,
-        )
+        ),
     )
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"{mode.upper()} Agent completed with exit code: {result.exit_code}")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
     if result.artifacts:
         print("\nOutput artifacts:")

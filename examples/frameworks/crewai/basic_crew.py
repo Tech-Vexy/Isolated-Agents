@@ -30,7 +30,7 @@ def crewai_agent():
         goal="Research topics thoroughly and provide accurate information",
         backstory="You are an expert researcher with attention to detail and fact-checking skills.",
         llm=llm,
-        verbose=True
+        verbose=True,
     )
 
     writer = Agent(
@@ -38,7 +38,7 @@ def crewai_agent():
         goal="Write engaging and informative content",
         backstory="You are a professional content writer who creates clear, compelling articles.",
         llm=llm,
-        verbose=True
+        verbose=True,
     )
 
     editor = Agent(
@@ -46,33 +46,33 @@ def crewai_agent():
         goal="Review and improve content quality",
         backstory="You are an experienced editor who ensures content is polished and error-free.",
         llm=llm,
-        verbose=True
+        verbose=True,
     )
 
     # Define tasks
     research_task = Task(
         description="Research the latest developments in AI safety and best practices",
         agent=researcher,
-        expected_output="A comprehensive research summary with key findings"
+        expected_output="A comprehensive research summary with key findings",
     )
 
     writing_task = Task(
         description="Write an engaging article about AI safety based on the research",
         agent=writer,
-        expected_output="A well-structured article of 500-800 words"
+        expected_output="A well-structured article of 500-800 words",
     )
 
     editing_task = Task(
         description="Review and polish the article for clarity and impact",
         agent=editor,
-        expected_output="A final, publication-ready article"
+        expected_output="A final, publication-ready article",
     )
 
     # Create crew
     crew = Crew(
         agents=[researcher, writer, editor],
         tasks=[research_task, writing_task, editing_task],
-        verbose=True
+        verbose=True,
     )
 
     # Run crew
@@ -117,7 +117,7 @@ if __name__ == "__main__":
             allowed_env_vars=["OPENAI_API_KEY"],
             pip_packages=["crewai", "langchain-openai"],
             timeout_seconds=600,  # CrewAI can take longer
-        )
+        ),
     )
 
     print(f"\n✓ Crew completed with exit code {result.exit_code}")

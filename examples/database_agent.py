@@ -11,6 +11,7 @@ from isolated_agents_sdk import run_agent, Policy
 from isolated_agents_sdk.sub_agent_client import db_query, db_execute, db_set, db_get
 import os
 
+
 def my_db_agent():
     """An agent that interacts with mediated databases."""
     print("Running database agent...")
@@ -40,29 +41,23 @@ def my_db_agent():
 
     return f"Completed DB tasks. Processed {len(rows)} SQL records."
 
+
 if __name__ == "__main__":
     # Configure the host-side adapters (Simulated Production Environment)
     from isolated_agents_sdk import configure_adapters
 
-    configure_adapters(config={
-        "database_adapters": {
-            "main_sql": {
-                "type": "sql",
-                "url": "sqlite:///./test_db.sqlite"
-            },
-            "main_nosql": {
-                "type": "nosql",
-                "provider": "memory"
+    configure_adapters(
+        config={
+            "database_adapters": {
+                "main_sql": {"type": "sql", "url": "sqlite:///./test_db.sqlite"},
+                "main_nosql": {"type": "nosql", "provider": "memory"},
             }
         }
-    })
+    )
 
     # Define the policy (RBAC: db_id mapping)
     my_policy = Policy(
-        database_access={
-            "main_sql": {"type": "sql"},
-            "main_nosql": {"type": "nosql"}
-        }
+        database_access={"main_sql": {"type": "sql"}, "main_nosql": {"type": "nosql"}}
     )
 
     print("--- Launching Database Mediated Agent ---")
