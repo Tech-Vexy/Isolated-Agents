@@ -265,3 +265,5 @@ class AgentScheduler:
                 logger.info(f"Task {task.task_id} execution finished.")
             except Exception as e:
                 logger.error(f"Error executing scheduled task {task.task_id}: {e}")
+                if not task.interval:
+                    task.status = "failed"
