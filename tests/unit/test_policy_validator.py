@@ -218,3 +218,20 @@ class TestInvalidFieldTypeRejection:
     def test_optional_str_none_is_valid(self):
         policy = Policy.from_json(json.dumps({"log_output_path": None}))
         assert policy.log_output_path is None
+
+# ---------------------------------------------------------------------------
+# Initialisation behaviors
+# ---------------------------------------------------------------------------
+
+from unittest.mock import patch
+from isolated_agents_sdk.adapters.policy.default import DefaultPolicyValidator
+
+class TestPolicyValidatorInit:
+    def test_falls_back_to_default_if_factory_throws(self):
+        with patch("isolated_agents_sdk.policy_validator._ADAPTERS_AVAILABLE", True):
+            with patch("isolated_agents_sdk.policy_validator.AdapterFactory.create_policy_adapter") as mock_factory:
+                mock_factory.side_effect = Exception("Factory failed")
+                validator = PolicyValidator()
+
+                assert mock_factory.called
+                assert isinstance(validator._adapter, DefaultPolicyValidator)
