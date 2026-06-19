@@ -44,7 +44,19 @@ class SQLDatabaseAdapter(DatabaseAdapter):
         
         logger.info(f"Initialized SQL adapter for {self.connection_string}")
 
+    def _warn_if_potentially_unsafe(self, sql_string: str, params: Optional[Dict[str, Any]]) -> None:
+        """Warn developers if a query appears to contain interpolated strings instead of using parameters."""
+        if not params:
+            import re
+            if re.search(r"'.*?'|\".*?\"|%s|%d|%f", sql_string):
+                logger.warning(
+                    "Potential SQL Injection risk detected: The query contains string literals or formatting tokens "
+                    "but no parameters were provided. Please ensure you are not concatenating user input directly "
+                    "into the query string. Use SQLAlchemy parameters (e.g. 'WHERE name = :name') instead."
+                )
+
     async def query(self, query: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        self._warn_if_potentially_unsafe(query, params)
         if not self._engine:
             await self.initialize()
             
@@ -58,6 +70,7 @@ class SQLDatabaseAdapter(DatabaseAdapter):
                 return [dict(row._mapping) for row in result.all()]
 
     async def execute(self, command: str, params: Optional[Dict[str, Any]] = None) -> int:
+        self._warn_if_potentially_unsafe(command, params)
         if not self._engine:
             await self.initialize()
             

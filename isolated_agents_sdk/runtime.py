@@ -489,7 +489,7 @@ class AgentRuntime:
             self._validate_sql_query(query)
             from isolated_agents_sdk.adapters.registry import get_registry
             adapter = get_registry().get_database_adapter(db_id)
-            results = await adapter.query(query, **params)
+            results = await adapter.query(query, params)
             return {"status": "success", "results": results}
         except Exception as e:
             return {"status": "error", "error": str(e)}
@@ -512,7 +512,7 @@ class AgentRuntime:
             self._validate_sql_query(query)
             from isolated_agents_sdk.adapters.registry import get_registry
             adapter = get_registry().get_database_adapter(db_id)
-            rowcount = await adapter.execute(query, **params)
+            rowcount = await adapter.execute(query, params)
             return {"status": "success", "rowcount": rowcount}
         except Exception as e:
             return {"status": "error", "error": str(e)}
