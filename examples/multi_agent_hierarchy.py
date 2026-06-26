@@ -15,22 +15,25 @@ from isolated_agents_sdk import AgentRuntime, Policy
 from isolated_agents_sdk.sub_agent_client import spawn_sub_agent
 from isolated_agents_sdk.logging import setup_logging
 
+
 # --- Worker Agent Logic ---
 def researcher_worker(topic: str):
     print(f"[Researcher] Analyzing topic: {topic}")
     # Simulating a payload to demonstrate reliable 4-byte framing (v0.2.1)
-    large_data = "x" * (128 * 1024) # 128KB payload
+    large_data = "x" * (128 * 1024)  # 128KB payload
     return {
         "source": "Academic Journals",
         "entities": ["Concept A", "Entity B"],
         "summary": f"Found 3 relevant papers on {topic}.",
-        "raw_data_size": len(large_data)
+        "raw_data_size": len(large_data),
     }
+
 
 def writer_worker(data: dict):
     print("[Writer] Crafting report from research data...")
     summary = data.get("summary", "No data")
     return f"FINAL REPORT: Based on research stating '{summary}', we conclude that... (Processed {data.get('raw_data_size')} bytes)"
+
 
 # --- Manager Agent Logic (Recursive Host) ---
 def manager_agent(task: str):
@@ -40,9 +43,7 @@ def manager_agent(task: str):
     # v0.2.1: This request for 256MB is validated against the Manager's 1024MB budget.
     print("[Manager] Spawning Researcher...")
     research_result = spawn_sub_agent(
-        agent=researcher_worker,
-        kwargs={"topic": task},
-        policy=Policy(memory_mb=256)
+        agent=researcher_worker, kwargs={"topic": task}, policy=Policy(memory_mb=256)
     )
 
     if research_result.exit_code != 0:
@@ -53,15 +54,14 @@ def manager_agent(task: str):
     # 2. Spawn Writer Sub-Agent with Researcher's output
     print("[Manager] Spawning Writer...")
     write_result = spawn_sub_agent(
-        agent=writer_worker,
-        kwargs={"data": data},
-        policy=Policy(memory_mb=256)
+        agent=writer_worker, kwargs={"data": data}, policy=Policy(memory_mb=256)
     )
 
     if write_result.exit_code != 0:
         return f"Error in Writing: {write_result.error}"
 
     return write_result.output
+
 
 async def main():
     setup_logging(level=logging.INFO)
@@ -77,14 +77,12 @@ async def main():
         policy = Policy(
             allow_sub_agents=True,
             memory_mb=1024,
-            timeout_seconds=60 # If manager times out, all workers will be reaped.
+            timeout_seconds=60,  # If manager times out, all workers will be reaped.
         )
 
         print("--- Launching Hierarchical Multi-Agent System (v0.2.1) ---")
         result = await runtime.run_agent(
-            agent=manager_agent,
-            kwargs={"task": "Quantum Computing Trends"},
-            policy=policy
+            agent=manager_agent, kwargs={"task": "Quantum Computing Trends"}, policy=policy
         )
 
         if result.exit_code == 0:
@@ -96,6 +94,6 @@ async def main():
     finally:
         await runtime.stop()
 
+
 if __name__ == "__main__":
     asyncio.run(main())
-

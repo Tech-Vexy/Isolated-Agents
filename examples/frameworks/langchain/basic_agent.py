@@ -6,6 +6,7 @@ from isolated_agents_sdk import run_agent, Policy, NetworkPolicy
 # Load environment variables from .env file
 load_dotenv()
 
+
 def langchain_agent():
     """Simple LangChain agent that uses Groq."""
     import os as _os
@@ -15,18 +16,19 @@ def langchain_agent():
     _api_key = _os.environ.get("GROQ_API_KEY")
     if _api_key:
         from langchain_groq import ChatGroq
+
         _llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0.7)
         _model_name = "llama-3.3-70b"
     else:
         from langchain_openai import ChatOpenAI
+
         _llm = ChatOpenAI(model="gpt-4", temperature=0.7)
         _model_name = "gpt-4"
 
     # Create prompt
-    _prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are a helpful AI assistant."),
-        ("user", "{input}")
-    ])
+    _prompt = ChatPromptTemplate.from_messages(
+        [("system", "You are a helpful AI assistant."), ("user", "{input}")]
+    )
 
     # Create chain
     _chain = _prompt | _llm
@@ -66,17 +68,18 @@ if __name__ == "__main__":
     print(f"Launching LangChain agent using {provider} in isolated container...")
 
     # Prepare policy configuration
-    allowed_endpoints = [
-        "pypi.org:443",
-        "files.pythonhosted.org:443"
-    ]
+    allowed_endpoints = ["pypi.org:443", "files.pythonhosted.org:443"]
     if use_groq:
         allowed_endpoints.append("api.groq.com:443")
     else:
         allowed_endpoints.append("api.openai.com:443")
 
     allowed_env_vars = ["GROQ_API_KEY", "OPENAI_API_KEY"]
-    pip_packages = ["langchain==0.3.7", "langchain-groq"] if use_groq else ["langchain==0.3.7", "langchain-openai"]
+    pip_packages = (
+        ["langchain==0.3.7", "langchain-groq"]
+        if use_groq
+        else ["langchain==0.3.7", "langchain-openai"]
+    )
 
     # Run agent in isolated container
     result = run_agent(
@@ -86,13 +89,10 @@ if __name__ == "__main__":
         policy=Policy(
             cpu_cores=2.0,
             memory_mb=1024,
-            network=NetworkPolicy(
-                disabled=False,
-                allowed_endpoints=allowed_endpoints
-            ),
+            network=NetworkPolicy(disabled=False, allowed_endpoints=allowed_endpoints),
             allowed_env_vars=allowed_env_vars,
             pip_packages=pip_packages,
-        )
+        ),
     )
 
     print(f"\n[*] Agent completed with exit code {result.exit_code}")

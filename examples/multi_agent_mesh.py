@@ -11,6 +11,7 @@ import json
 from isolated_agents_sdk import AgentRuntime, Policy, NetworkPolicy
 from isolated_agents_sdk.logging import setup_logging
 
+
 # --- Agent Node Logic ---
 def agent_node(port: int, peer_port: int = None):
     from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -19,7 +20,7 @@ def agent_node(port: int, peer_port: int = None):
 
     class NodeHandler(BaseHTTPRequestHandler):
         def do_POST(self):
-            content_length = int(self.headers['Content-Length'])
+            content_length = int(self.headers["Content-Length"])
             post_data = self.rfile.read(content_length)
             msg = json.loads(post_data)
             print(f"[Node {port}] Received message: {msg['text']}")
@@ -29,14 +30,14 @@ def agent_node(port: int, peer_port: int = None):
             self.wfile.write(b'{"status": "received"}')
 
     # Start the server in a thread
-    server = HTTPServer(('0.0.0.0', port), NodeHandler)
+    server = HTTPServer(("0.0.0.0", port), NodeHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     print(f"[Node {port}] Listening for peer messages...")
 
     # If we have a peer, try to send a "Handshake"
     if peer_port:
-        time.sleep(5) # Wait for peer to be up
+        time.sleep(5)  # Wait for peer to be up
         try:
             print(f"[Node {port}] Pinging peer at port {peer_port}...")
             # Note: In a bridge network, agents reach each other via the host IP
@@ -44,7 +45,7 @@ def agent_node(port: int, peer_port: int = None):
             resp = requests.post(
                 f"http://host.containers.internal:{peer_port}",
                 json={"text": f"Greetings from Agent on {port}!"},
-                timeout=5
+                timeout=5,
             )
             print(f"[Node {port}] Peer response: {resp.status_code}")
         except Exception as e:
@@ -54,6 +55,7 @@ def agent_node(port: int, peer_port: int = None):
     time.sleep(15)
     server.shutdown()
     return f"Node {port} finished collaboration."
+
 
 async def main():
     setup_logging(level=logging.INFO)
@@ -72,8 +74,12 @@ async def main():
 
         # We run them concurrently
         results = await asyncio.gather(
-            runtime.run_agent(agent_node, policy=policy_a, kwargs={"port": 9001, "peer_port": 9002}),
-            runtime.run_agent(agent_node, policy=policy_b, kwargs={"port": 9002, "peer_port": 9001})
+            runtime.run_agent(
+                agent_node, policy=policy_a, kwargs={"port": 9001, "peer_port": 9002}
+            ),
+            runtime.run_agent(
+                agent_node, policy=policy_b, kwargs={"port": 9002, "peer_port": 9001}
+            ),
         )
 
         for r in results:
@@ -82,6 +88,6 @@ async def main():
     finally:
         await runtime.stop()
 
+
 if __name__ == "__main__":
     asyncio.run(main())
-

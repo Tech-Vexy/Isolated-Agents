@@ -4,13 +4,8 @@ Uses StateGraph to manage nodes, edges, and conditional transitions.
 """
 
 import asyncio
-from isolated_agents_sdk import (
-    isolated_agent,
-    StateGraph,
-    setup_logging,
-    Policy,
-    NetworkPolicy
-)
+from isolated_agents_sdk import isolated_agent, StateGraph, setup_logging, Policy, NetworkPolicy
+
 
 # 1. Define Isolated Agents as nodes
 @isolated_agent
@@ -19,10 +14,14 @@ def researcher(state: dict):
     # In a real agent, this would use LLMs/Search
     return {"research": f"Detailed facts about {state.get('topic')}"}
 
+
 @isolated_agent
 def writer(state: dict):
     print(f"[Node: Writer] Writing article based on: {state.get('research')}")
-    return {"article": f"An amazing article about {state.get('topic')} using {state.get('research')}"}
+    return {
+        "article": f"An amazing article about {state.get('topic')} using {state.get('research')}"
+    }
+
 
 @isolated_agent
 def quality_checker(state: dict):
@@ -33,12 +32,14 @@ def quality_checker(state: dict):
     is_good = len(article) > 50
     return {"is_approved": is_good, "revision_needed": not is_good}
 
+
 # 2. Define Routing Logic
 def router(state: dict):
     if state.get("is_approved"):
         return "approved"
     else:
         return "revise"
+
 
 async def main():
     setup_logging()
@@ -61,8 +62,8 @@ async def main():
         router,
         {
             "approved": "__END__",
-            "revise": "write"  # Loop back if not approved
-        }
+            "revise": "write",  # Loop back if not approved
+        },
     )
 
     workflow.set_entry_point("research")
@@ -78,6 +79,6 @@ async def main():
     print(f"Approved: {final_state.get('is_approved')}")
     print(f"Article: {final_state.get('article')}")
 
+
 if __name__ == "__main__":
     asyncio.run(main())
-

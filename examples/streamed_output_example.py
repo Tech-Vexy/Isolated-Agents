@@ -8,14 +8,16 @@ import logging
 from isolated_agents_sdk import run_agent, Policy
 from isolated_agents_sdk.logging import setup_logging
 
+
 def processing_agent(steps=5):
     """Agent that performs a multi-step task and prints progress."""
     print(f"Starting intensive processing of {steps} steps...")
     for i in range(1, steps + 1):
-        time.sleep(1) # Simulate expensive work
-        print(f"[STEP {i}/{steps}] Processing chunk {i*20}% complete...")
+        time.sleep(1)  # Simulate expensive work
+        print(f"[STEP {i}/{steps}] Processing chunk {i * 20}% complete...")
     print("All tasks finished successfully.")
     return "SUCCESS"
+
 
 def main():
     setup_logging(level=logging.INFO)
@@ -35,13 +37,14 @@ def main():
         agent=processing_agent,
         working_dir="./stream_workspace",
         agent_kwargs={"steps": 3},
-        on_stdout=my_stream_handler, # Register the stream callback
-        policy=Policy(memory_mb=256)
+        on_stdout=my_stream_handler,  # Register the stream callback
+        policy=Policy(memory_mb=256),
     )
 
     print("\n--- Final Summary ---")
     print(f"Exit Code: {result.exit_code}")
     print(f"Total chunks captured: {len(output_buffer)}")
+
 
 if __name__ == "__main__":
     main()

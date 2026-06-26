@@ -10,13 +10,14 @@ from typing import Optional
 @dataclass
 class StorageLocation:
     """Location of stored artifact.
-    
+
     Attributes:
         session_id: Session identifier
         artifact_name: Name of the artifact
         path: Full path to artifact in storage backend
         url: Optional URL for direct access (e.g., presigned S3 URL)
     """
+
     session_id: str
     artifact_name: str
     path: str
@@ -26,7 +27,7 @@ class StorageLocation:
 @dataclass
 class ArtifactMetadata:
     """Metadata for a stored artifact.
-    
+
     Attributes:
         session_id: Session identifier
         artifact_name: Name of the artifact
@@ -36,6 +37,7 @@ class ArtifactMetadata:
         checksum: Optional checksum (e.g., MD5, SHA256)
         tags: Optional key-value tags
     """
+
     session_id: str
     artifact_name: str
     size_bytes: int
@@ -48,7 +50,7 @@ class ArtifactMetadata:
 @dataclass
 class StorageStats:
     """Storage usage statistics.
-    
+
     Attributes:
         total_artifacts: Total number of artifacts
         total_size_bytes: Total size in bytes
@@ -56,6 +58,7 @@ class StorageStats:
         oldest_artifact: Timestamp of oldest artifact
         newest_artifact: Timestamp of newest artifact
     """
+
     total_artifacts: int
     total_size_bytes: int
     sessions: int
@@ -66,7 +69,7 @@ class StorageStats:
 @dataclass
 class StorageConfig:
     """Configuration for storage adapters.
-    
+
     Attributes:
         base_path: Base path for storage (filesystem or bucket name)
         region: Cloud region (for S3, Azure, GCS)
@@ -77,6 +80,7 @@ class StorageConfig:
         compression: Enable compression
         retention_days: Artifact retention period in days (0 = forever)
     """
+
     base_path: str
     region: Optional[str] = None
     endpoint_url: Optional[str] = None
@@ -85,5 +89,6 @@ class StorageConfig:
     encryption: bool = True
     compression: bool = False
     retention_days: int = 0
+
 
 # Made with Bob

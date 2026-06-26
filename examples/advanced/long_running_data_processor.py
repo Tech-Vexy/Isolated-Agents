@@ -26,9 +26,9 @@ def create_sample_data():
 
     # Create large dataset (10,000 rows)
     data = {
-        'id': range(10000),
-        'value': np.random.randn(10000),
-        'category': np.random.choice(['A', 'B', 'C', 'D'], 10000),
+        "id": range(10000),
+        "value": np.random.randn(10000),
+        "category": np.random.choice(["A", "B", "C", "D"], 10000),
     }
     df = pd.DataFrame(data)
     df.to_csv(workspace / "large_dataset.csv", index=False)
@@ -43,10 +43,10 @@ def data_processor():
     import signal as sig
     import sys
 
-    state = {'shutdown': False}
+    state = {"shutdown": False}
 
-    def signal_handler(signum, frame):
-        state['shutdown'] = True
+    def signal_handler(_signum, _frame):
+        state["shutdown"] = True
         sys.stdout.write("\n[!] Shutdown requested, finishing current batch...\n")
         sys.stdout.flush()
 
@@ -72,14 +72,14 @@ def data_processor():
 
         # Process in batches
         for i in range(0, total_rows, batch_size):
-            if state['shutdown']:
-                print(f"Stopping at batch {i//batch_size + 1}")
+            if state["shutdown"]:
+                print(f"Stopping at batch {i // batch_size + 1}")
                 break
 
-            batch = df.iloc[i:i+batch_size]
+            batch = df.iloc[i : i + batch_size]
 
             # Simulate processing (calculate statistics)
-            processed = batch.groupby('category')['value'].agg(['mean', 'std', 'count'])
+            processed = batch.groupby("category")["value"].agg(["mean", "std", "count"])
             results.append(processed)
 
             processed_count += len(batch)
@@ -109,7 +109,7 @@ def data_processor():
 Total rows: {total_rows}
 Processed rows: {processed_count}
 Batches: {len(results)}
-Status: {'Interrupted' if state['shutdown'] else 'Completed'}
+Status: {"Interrupted" if state["shutdown"] else "Completed"}
 
 Statistics by Category:
 {final_stats.to_string()}
@@ -157,10 +157,10 @@ if __name__ == "__main__":
             cpu_threshold_percent=85.0,
             memory_threshold_percent=85.0,
             pip_packages=["pandas", "numpy"],
-        )
+        ),
     )
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"Agent completed with exit code: {result.exit_code}")
 
     if result.artifacts:

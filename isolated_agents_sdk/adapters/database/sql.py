@@ -12,13 +12,15 @@ logger = logging.getLogger(__name__)
 try:
     from sqlalchemy import create_engine, text
     from sqlalchemy.ext.asyncio import create_async_engine
+
     _SQLALCHEMY_AVAILABLE = True
 except ImportError:
     _SQLALCHEMY_AVAILABLE = False
 
+
 class SQLDatabaseAdapter(DatabaseAdapter):
     """Adapter for SQL databases using SQLAlchemy.
-    
+
     Supports PostgreSQL, MySQL, SQLite, and more.
     """
 
@@ -26,7 +28,7 @@ class SQLDatabaseAdapter(DatabaseAdapter):
         self.connection_string = connection_string
         self.use_async = use_async
         self._engine = None
-        
+
         if not _SQLALCHEMY_AVAILABLE:
             raise ImportError(
                 "sqlalchemy is required for SQLDatabaseAdapter. "
@@ -36,18 +38,20 @@ class SQLDatabaseAdapter(DatabaseAdapter):
     async def initialize(self) -> None:
         if self._engine:
             return
-            
+
         if self.use_async:
             self._engine = create_async_engine(self.connection_string)
         else:
             self._engine = create_engine(self.connection_string)
-        
+
         logger.info(f"Initialized SQL adapter for {self.connection_string}")
 
-    async def query(self, query: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    async def query(
+        self, query: str, params: Optional[Dict[str, Any]] = None
+    ) -> List[Dict[str, Any]]:
         if not self._engine:
             await self.initialize()
-            
+
         if self.use_async:
             async with self._engine.connect() as conn:
                 result = await conn.execute(text(query), params or {})
@@ -60,7 +64,7 @@ class SQLDatabaseAdapter(DatabaseAdapter):
     async def execute(self, command: str, params: Optional[Dict[str, Any]] = None) -> int:
         if not self._engine:
             await self.initialize()
-            
+
         if self.use_async:
             async with self._engine.begin() as conn:
                 result = await conn.execute(text(command), params or {})

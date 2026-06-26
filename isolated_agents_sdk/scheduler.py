@@ -19,7 +19,7 @@ logger = get_logger("scheduler")
 
 class ScheduledTask:
     """Represents an agent task scheduled for execution.
-    
+
     Attributes:
         task_id: Unique identifier for the task.
         agent: The agent callable to execute.
@@ -31,7 +31,7 @@ class ScheduledTask:
         interval: Time between recurring executions.
         status: Current status ("scheduled", "running", "completed", "cancelled").
     """
-    
+
     def __init__(
         self,
         task_id: str,
@@ -61,14 +61,14 @@ class ScheduledTask:
 
 class AgentScheduler:
     """Lightweight background scheduler for isolated agents.
-    
-    This scheduler runs as an asyncio background task and manages the execution 
+
+    This scheduler runs as an asyncio background task and manages the execution
     of agents based on their scheduled times and intervals.
     """
-    
+
     def __init__(self, run_agent_coro: Callable, max_concurrent_agents: int = 10):
         """Initialize the scheduler.
-        
+
         Args:
             run_agent_coro: The async function used to run the agent (typically async_run_agent).
             max_concurrent_agents: Maximum number of agents to run simultaneously (default 10).
@@ -82,7 +82,7 @@ class AgentScheduler:
 
     async def start(self) -> None:
         """Start the background scheduler loop.
-        
+
         This must be called within an active asyncio event loop.
         """
         if self._running:
@@ -101,12 +101,12 @@ class AgentScheduler:
                 await self._loop_task
             except asyncio.CancelledError:
                 pass
-        
+
         # Cancel all scheduled tasks
         for task in self._tasks.values():
             if task.status == "scheduled":
                 task.status = "cancelled"
-        
+
         logger.info("Agent Scheduler stopped.")
 
     def schedule_in(
@@ -119,20 +119,20 @@ class AgentScheduler:
         kwargs: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Schedule an agent to run once after a delay.
-        
+
         Args:
             delay: Delay in seconds or as a timedelta.
             agent: The agent function to run.
             working_dir: Path to the workspace for the agent.
             policy: Optional security policy.
             args/kwargs: Arguments for the agent.
-            
+
         Returns:
             The unique task_id for tracking or cancellation.
         """
         if isinstance(delay, (int, float)):
             delay = timedelta(seconds=delay)
-        
+
         run_at = datetime.now(timezone.utc) + delay
         return self.schedule_at(run_at, agent, working_dir, policy, args, kwargs)
 
@@ -148,7 +148,7 @@ class AgentScheduler:
         """Schedule an agent to run once at a specific UTC time."""
         if run_at.tzinfo is None:
             run_at = run_at.replace(tzinfo=timezone.utc)
-            
+
         task_id = str(uuid.uuid4())
         task = ScheduledTask(
             task_id=task_id,
@@ -157,7 +157,7 @@ class AgentScheduler:
             policy=policy,
             args=args,
             kwargs=kwargs,
-            run_at=run_at
+            run_at=run_at,
         )
         self._tasks[task_id] = task
         logger.info(f"Task {task_id} scheduled for {run_at}")
@@ -174,7 +174,7 @@ class AgentScheduler:
         start_at: Optional[datetime] = None,
     ) -> str:
         """Schedule an agent to run repeatedly at a fixed interval.
-        
+
         Args:
             interval: Time between runs (seconds or timedelta).
             agent: The agent function to run.
@@ -183,12 +183,12 @@ class AgentScheduler:
         """
         if isinstance(interval, (int, float)):
             interval = timedelta(seconds=interval)
-        
+
         if start_at is None:
             start_at = datetime.now(timezone.utc)
         elif start_at.tzinfo is None:
             start_at = start_at.replace(tzinfo=timezone.utc)
-            
+
         task_id = str(uuid.uuid4())
         task = ScheduledTask(
             task_id=task_id,
@@ -198,7 +198,7 @@ class AgentScheduler:
             args=args,
             kwargs=kwargs,
             run_at=start_at,
-            interval=interval
+            interval=interval,
         )
         self._tasks[task_id] = task
         logger.info(f"Task {task_id} scheduled every {interval} starting {start_at}")
@@ -227,11 +227,11 @@ class AgentScheduler:
         while self._running:
             now = datetime.now(timezone.utc)
             to_run = []
-            
+
             for task in self._tasks.values():
                 if task.status == "scheduled" and task.next_run and task.next_run <= now:
                     to_run.append(task)
-            
+
             for task in to_run:
                 # Update task state for the current run
                 task.last_run = now
@@ -240,16 +240,16 @@ class AgentScheduler:
                 else:
                     task.status = "completed"
                     task.next_run = None
-                
+
                 # Execute in background task to avoid blocking the scheduler loop
                 asyncio.create_task(self._execute_task(task))
-                
+
             await asyncio.sleep(1)
 
     async def _execute_task(self, task: ScheduledTask) -> None:
         """Single execution handler for a task."""
         if self._semaphore is None:
-             self._semaphore = asyncio.Semaphore(self._max_concurrent)
+            self._semaphore = asyncio.Semaphore(self._max_concurrent)
 
         async with self._semaphore:
             try:
@@ -259,7 +259,7 @@ class AgentScheduler:
                     task.working_dir,
                     policy=task.policy,
                     agent_args=task.args,
-                    agent_kwargs=task.kwargs
+                    agent_kwargs=task.kwargs,
                 )
                 task.results.append(result)
                 logger.info(f"Task {task.task_id} execution finished.")
