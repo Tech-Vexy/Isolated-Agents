@@ -109,6 +109,9 @@ class LocalStorageAdapter(StorageAdapter):
         
         # Write artifact
         artifact_path = session_dir / artifact_name
+        if not artifact_path.resolve().is_relative_to(session_dir.resolve()):
+            raise AdapterOperationError("Path traversal detected")
+
         try:
             artifact_path.write_bytes(data)
         except Exception as e:
@@ -149,7 +152,10 @@ class LocalStorageAdapter(StorageAdapter):
         artifact_name: str,
     ) -> bytes:
         """Retrieve an artifact from local filesystem."""
-        artifact_path = self._base_path / session_id / artifact_name
+        session_dir = self._base_path / session_id
+        artifact_path = session_dir / artifact_name
+        if not artifact_path.resolve().is_relative_to(session_dir.resolve()):
+            raise AdapterOperationError("Path traversal detected")
         
         if not artifact_path.exists():
             raise AdapterOperationError(
@@ -169,8 +175,12 @@ class LocalStorageAdapter(StorageAdapter):
         artifact_name: str,
     ) -> None:
         """Delete an artifact from local filesystem."""
-        artifact_path = self._base_path / session_id / artifact_name
-        meta_path = self._base_path / session_id / ".metadata" / f"{artifact_name}.meta"
+        session_dir = self._base_path / session_id
+        artifact_path = session_dir / artifact_name
+        if not artifact_path.resolve().is_relative_to(session_dir.resolve()):
+            raise AdapterOperationError("Path traversal detected")
+
+        meta_path = session_dir / ".metadata" / f"{artifact_name}.meta"
         
         try:
             if artifact_path.exists():
@@ -219,8 +229,12 @@ class LocalStorageAdapter(StorageAdapter):
         artifact_name: str,
     ) -> ArtifactMetadata:
         """Get metadata for an artifact."""
-        artifact_path = self._base_path / session_id / artifact_name
-        meta_path = self._base_path / session_id / ".metadata" / f"{artifact_name}.meta"
+        session_dir = self._base_path / session_id
+        artifact_path = session_dir / artifact_name
+        if not artifact_path.resolve().is_relative_to(session_dir.resolve()):
+            raise AdapterOperationError("Path traversal detected")
+
+        meta_path = session_dir / ".metadata" / f"{artifact_name}.meta"
         
         if not artifact_path.exists():
             raise AdapterOperationError(
@@ -250,7 +264,10 @@ class LocalStorageAdapter(StorageAdapter):
         artifact_name: str,
     ) -> bool:
         """Check if an artifact exists."""
-        artifact_path = self._base_path / session_id / artifact_name
+        session_dir = self._base_path / session_id
+        artifact_path = session_dir / artifact_name
+        if not artifact_path.resolve().is_relative_to(session_dir.resolve()):
+            raise AdapterOperationError("Path traversal detected")
         return artifact_path.exists()
     
     async def delete_session(
