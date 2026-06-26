@@ -1,6 +1,8 @@
 """Agent logic to be run inside the container."""
+
 import os
 from pathlib import Path
+
 
 def main():
     """Run the file summarisation agent logic inside the isolated container."""
@@ -54,11 +56,13 @@ def main():
     )
 
     messages = [
-        SystemMessage(content=(
-            "You are a helpful assistant. "
-            "Summarise the provided files concisely in Markdown. "
-            "Include a one-sentence description of each file."
-        )),
+        SystemMessage(
+            content=(
+                "You are a helpful assistant. "
+                "Summarise the provided files concisely in Markdown. "
+                "Include a one-sentence description of each file."
+            )
+        ),
         HumanMessage(content=f"Please summarise these files:\n\n{combined}"),
     ]
 
@@ -68,6 +72,7 @@ def main():
     (out_dir / "summary.md").write_text(summary + "\n")
     print("\n--- SUMMARY GENERATED ---\n")
     print(summary)
+
 
 if __name__ == "__main__":
     main()

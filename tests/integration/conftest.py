@@ -12,10 +12,10 @@ from isolated_agents_sdk.adapters import AdapterRegistry
 @pytest.fixture
 def temp_dir() -> Generator[Path, None, None]:
     """Create a temporary directory for tests.
-    
+
     Yields:
         Path to temporary directory
-        
+
     Cleanup:
         Removes the temporary directory after the test
     """
@@ -27,7 +27,7 @@ def temp_dir() -> Generator[Path, None, None]:
 @pytest.fixture
 def reset_registry():
     """Reset the adapter registry before and after each test.
-    
+
     This ensures test isolation by clearing the singleton registry
     instance between tests.
     """
@@ -46,5 +46,6 @@ def sample_session_id() -> str:
 def sample_agent_id() -> str:
     """Provide a sample agent ID for tests."""
     return "test-agent-456"
+
 
 # Made with Bob

@@ -2,6 +2,7 @@
 
 This version avoids cloudpickle issues by running a standalone script inside the container.
 """
+
 import os
 import sys
 from pathlib import Path
@@ -39,10 +40,8 @@ def main():
             allowed_env_vars=["GROQ_API_KEY", "GROQ_API_BASE"],
             pip_packages=["langchain-groq", "langchain-core"],
             # The agent logic script is in the working_dir/examples/
-            entrypoint=[
-                "python3", "examples/summariser_agent_logic.py"
-            ]
-        )
+            entrypoint=["python3", "examples/summariser_agent_logic.py"],
+        ),
     )
 
     print(f"\nAgent completed with exit code {result.exit_code}")
@@ -50,10 +49,11 @@ def main():
     if result.artifacts:
         summary_path = result.artifacts.get("summary.md")
         if summary_path:
-            print("\n" + "="*50)
+            print("\n" + "=" * 50)
             print("SUMMARY FROM CONTAINER:")
-            print("="*50 + "\n")
+            print("=" * 50 + "\n")
             print(Path(summary_path).read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     main()

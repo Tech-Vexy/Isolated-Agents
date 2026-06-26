@@ -19,7 +19,11 @@ from loguru import logger as _loguru_logger
 # ---------------------------------------------------------------------------
 
 _SENSITIVE_PATTERNS: List[str] = [
-    "*PASSWORD*", "*SECRET*", "*TOKEN*", "*KEY*", "*CREDENTIALS*",
+    "*PASSWORD*",
+    "*SECRET*",
+    "*TOKEN*",
+    "*KEY*",
+    "*CREDENTIALS*",
 ]
 
 
@@ -47,6 +51,7 @@ def add_global_sensitive_patterns(patterns: List[str]) -> None:
 # Stdlib → loguru bridge
 # ---------------------------------------------------------------------------
 
+
 class _InterceptHandler(logging.Handler):
     """Forward every stdlib logging record into loguru."""
 
@@ -63,14 +68,13 @@ class _InterceptHandler(logging.Handler):
             frame = frame.f_back  # type: ignore[assignment]
             depth += 1
 
-        _loguru_logger.opt(depth=depth, exception=record.exc_info).log(
-            level, record.getMessage()
-        )
+        _loguru_logger.opt(depth=depth, exception=record.exc_info).log(level, record.getMessage())
 
 
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def setup_logging(
     level: int = logging.INFO,
@@ -143,6 +147,7 @@ def get_logger(name: str) -> logging.Logger:
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+
 def _sensitive_filter(record: dict) -> bool:  # type: ignore[type-arg]
     """Mask sensitive values in the loguru record's extra dict in-place."""
     for key in list(record.get("extra", {}).keys()):
@@ -162,8 +167,7 @@ def _json_formatter(record: dict) -> str:  # type: ignore[type-arg]
         "logger": record["name"],
         "message": record["message"],
     }
-    extra = {k: _mask_value(k, v) for k, v in record.get("extra", {}).items()
-             if k != "sdk_name"}
+    extra = {k: _mask_value(k, v) for k, v in record.get("extra", {}).items() if k != "sdk_name"}
     if extra:
         entry["extra"] = extra
     if record["exception"]:

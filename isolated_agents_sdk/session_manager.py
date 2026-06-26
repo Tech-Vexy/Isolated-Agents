@@ -27,9 +27,11 @@ logger = get_logger("session_manager")
 # Detect if adapters are available
 try:
     from isolated_agents_sdk.adapters.registry import get_adapter_registry
+
     _ADAPTERS_AVAILABLE = True
 except ImportError:
     _ADAPTERS_AVAILABLE = False
+
 
 @dataclass
 class _SessionEntry:
@@ -41,7 +43,7 @@ class _SessionEntry:
     audit_logger: Optional[AuditLogger] = None
     last_resource_poll: Optional[datetime] = None
     parent_session_id: Optional[str] = None
-    
+
     # Resource Tracking (v0.2.1)
     # The allocated resources for this session's own container
     allocated_cpu: float = 0.0
@@ -75,20 +77,21 @@ class SessionManager:
             self._adapter = get_adapter_registry().get_container_adapter()
         else:
             from isolated_agents_sdk.adapters.container.podman import PodmanAdapter
+
             self._adapter = PodmanAdapter()
 
         self._audit_logger = audit_logger or AuditLogger()
         self.state_dir = state_dir
         if self.state_dir:
             self.state_dir.mkdir(parents=True, exist_ok=True)
-            
+
         self._lock = threading.Lock()
         # session_id -> _SessionEntry
         self._registry: dict[str, _SessionEntry] = {}
         # Guard so atexit/signal handlers are registered only once
         self._handlers_registered: bool = False
         self._reaper_task: Optional[asyncio.Task] = None
-        
+
         # Load existing durable sessions if state_dir is provided
         if self.state_dir:
             self._load_durable_sessions()
@@ -126,30 +129,32 @@ class SessionManager:
             status="running",
         )
         entry = _SessionEntry(
-            info=info, 
-            process=process, 
-            policy=policy, 
+            info=info,
+            process=process,
+            policy=policy,
             audit_logger=audit_logger,
             parent_session_id=parent_session_id,
             allocated_cpu=policy.cpu_cores,
             allocated_memory=policy.memory_mb,
             subtree_cpu_budget=policy.cpu_cores,
-            subtree_memory_budget=policy.memory_mb
+            subtree_memory_budget=policy.memory_mb,
         )
 
         with self._lock:
             if parent_session_id in self._registry:
                 parent = self._registry[parent_session_id]
                 # Registering a child: update parent's sub_sessions list
-                parent.info.sub_sessions.append(SubSessionInfo(
-                    sub_session_id=session_id,
-                    parent_session_id=parent_session_id,
-                    container_id=container_id,
-                    agent_id=agent_id,
-                    started_at=info.started_at,
-                    status="running",
-                    nesting_depth=getattr(parent.info, "nesting_depth", 0) + 1
-                ))
+                parent.info.sub_sessions.append(
+                    SubSessionInfo(
+                        sub_session_id=session_id,
+                        parent_session_id=parent_session_id,
+                        container_id=container_id,
+                        agent_id=agent_id,
+                        started_at=info.started_at,
+                        status="running",
+                        nesting_depth=getattr(parent.info, "nesting_depth", 0) + 1,
+                    )
+                )
                 # Update resource tracking in parent
                 parent.consumed_cpu_by_children += entry.allocated_cpu
                 parent.consumed_memory_by_children += entry.allocated_memory
@@ -158,7 +163,7 @@ class SessionManager:
             if not self._handlers_registered:
                 self._register_handlers()
                 self._handlers_registered = True
-            
+
             if policy.durable and self.state_dir:
                 self._save_session_state(session_id)
 
@@ -177,35 +182,44 @@ class SessionManager:
             entry = self._registry.get(session_id)
             if not entry:
                 return {"cpu": 0.0, "memory": 0}
-            
+
             return {
-                "cpu": max(0.0, entry.subtree_cpu_budget - entry.allocated_cpu - entry.consumed_cpu_by_children),
-                "memory": max(0, entry.subtree_memory_budget - entry.allocated_memory - entry.consumed_memory_by_children)
+                "cpu": max(
+                    0.0,
+                    entry.subtree_cpu_budget - entry.allocated_cpu - entry.consumed_cpu_by_children,
+                ),
+                "memory": max(
+                    0,
+                    entry.subtree_memory_budget
+                    - entry.allocated_memory
+                    - entry.consumed_memory_by_children,
+                ),
             }
 
     def _save_session_state(self, session_id: str) -> None:
         """Persist session metadata to disk for durable execution."""
         if not self.state_dir:
             return
-            
+
         entry = self._registry.get(session_id)
         if not entry:
             return
-            
+
         state_file = self.state_dir / f"{session_id}.json"
-        
+
         # Determine how to serialise info (Pydantic vs Dataclass)
         if hasattr(entry.info, "model_dump"):
             info_dict = entry.info.model_dump()
         else:
             from dataclasses import asdict
+
             info_dict = asdict(entry.info)
 
         state = {
             "info": info_dict,
             "policy": entry.policy._to_dict(),
         }
-        
+
         try:
             with open(state_file, "w") as f:
                 json.dump(state, f, indent=2)
@@ -216,39 +230,43 @@ class SessionManager:
         """Reload sessions marked as durable from the state directory."""
         if not self.state_dir:
             return
-            
+
         for state_file in self.state_dir.glob("*.json"):
             try:
                 with open(state_file, "r") as f:
                     state = json.load(f)
-                
+
                 # Reconstruct SessionInfo and Policy
                 info_data = state["info"]
-                
+
                 # Use model_validate for Pydantic or direct construction for dataclasses
                 if hasattr(SessionInfo, "model_validate"):
                     info = SessionInfo.model_validate(info_data)
                 else:
                     # Legacy fallback
                     if "sub_sessions" in info_data:
-                         info_data["sub_sessions"] = [SubSessionInfo(**s) for s in info_data["sub_sessions"]]
+                        info_data["sub_sessions"] = [
+                            SubSessionInfo(**s) for s in info_data["sub_sessions"]
+                        ]
                     info = SessionInfo(**info_data)
 
                 policy = Policy._from_dict(state["policy"])
-                
+
                 # Note: Process handle is lost on restart, but container might still be running.
                 # In v0.2.0, we mark it as 'stale' or try to re-attach if possible.
                 # For now, we load it into the registry.
                 entry = _SessionEntry(info=info, process=None, policy=policy)
                 self._registry[info.session_id] = entry
-                
+
                 logger.info(f"Recovered durable session: {info.session_id}")
             except Exception as e:
                 logger.error(f"Failed to load session state from {state_file}: {e}")
 
-    async def complete_session(self, session_id: str, exit_code: int, error: Optional[str] = None) -> None:
+    async def complete_session(
+        self, session_id: str, exit_code: int, error: Optional[str] = None
+    ) -> None:
         """Mark a session as completed or failed and destroy its container."""
-        
+
         # 1. Implementation cascading teardown (v0.2.1 Hardening)
         # Find all children in the registry that claim this session as parent
         # and terminate them recursively to avoid orphan containers.
@@ -257,12 +275,12 @@ class SessionManager:
             for sid, entry_other in self._registry.items():
                 if entry_other.parent_session_id == session_id:
                     children_to_kill.append(sid)
-        
+
         for child_sid in children_to_kill:
             await self.complete_session(
-                child_sid, 
-                exit_code=1, 
-                error=f"Teardown triggered by parent session {session_id} termination."
+                child_sid,
+                exit_code=1,
+                error=f"Teardown triggered by parent session {session_id} termination.",
             )
 
         with self._lock:
@@ -275,7 +293,7 @@ class SessionManager:
             agent_id = entry.info.agent_id
             audit_logger = entry.audit_logger or self._audit_logger
             del self._registry[session_id]
-            
+
             # Remove persistent state if it exists
             if self.state_dir:
                 state_file = self.state_dir / f"{session_id}.json"
@@ -285,7 +303,9 @@ class SessionManager:
                     except OSError:
                         pass
 
-        await self.destroy_container_async(container_id, session_id, agent_id, audit_logger=audit_logger)
+        await self.destroy_container_async(
+            container_id, session_id, agent_id, audit_logger=audit_logger
+        )
 
     def list_sessions(self) -> list[SessionInfo]:
         """Return a snapshot of all currently active :class:`SessionInfo` objects."""
@@ -407,9 +427,10 @@ class SessionManager:
         audit_logger = audit_logger or self._audit_logger
         if not audit_logger.enabled:
             return
-            
+
         try:
             import json
+
             entry = {
                 "event_type": "container_destroyed",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -433,19 +454,19 @@ class SessionManager:
 
     async def _timeout_session(self, session_id: str, timeout_seconds: int) -> None:
         """Called when a session exceeds its limit."""
-        
+
         # Cascading teardown for children on timeout
         children_to_kill = []
         with self._lock:
             for sid, entry_other in self._registry.items():
                 if entry_other.parent_session_id == session_id:
                     children_to_kill.append(sid)
-        
+
         for child_sid in children_to_kill:
             await self.complete_session(
-                child_sid, 
-                exit_code=1, 
-                error=f"Teardown triggered by parent session {session_id} timeout."
+                child_sid,
+                exit_code=1,
+                error=f"Teardown triggered by parent session {session_id} timeout.",
             )
 
         with self._lock:
@@ -463,7 +484,7 @@ class SessionManager:
         # Kill the agent process if it is still alive
         if process is not None:
             try:
-                if hasattr(process, 'kill'):
+                if hasattr(process, "kill"):
                     if asyncio.iscoroutinefunction(process.kill):
                         await process.kill()
                     else:
@@ -489,29 +510,33 @@ class SessionManager:
         """Main background loop that monitors all sessions for timeouts and resource limits."""
         while True:
             await asyncio.sleep(1.0)
-            
+
             now = datetime.now(timezone.utc)
             with self._lock:
                 session_ids = list(self._registry.keys())
-            
+
             for sid in session_ids:
                 with self._lock:
                     entry = self._registry.get(sid)
-                
+
                 if not entry or entry.info.status != "running":
                     continue
-                
+
                 # 1. Timeout Check
                 if entry.policy.timeout_seconds:
                     started_at = datetime.fromisoformat(entry.info.started_at)
                     if (now - started_at).total_seconds() >= entry.policy.timeout_seconds:
-                        logger.warning(f"Session {sid} timed out after {entry.policy.timeout_seconds}s")
+                        logger.warning(
+                            f"Session {sid} timed out after {entry.policy.timeout_seconds}s"
+                        )
                         await self._timeout_session(sid, entry.policy.timeout_seconds)
                         continue
 
                 # 2. Resource Polling Check
                 if entry.policy.resource_monitor_interval > 0:
-                    last_poll = entry.last_resource_poll or datetime.fromisoformat(entry.info.started_at)
+                    last_poll = entry.last_resource_poll or datetime.fromisoformat(
+                        entry.info.started_at
+                    )
                     if (now - last_poll).total_seconds() >= entry.policy.resource_monitor_interval:
                         entry.last_resource_poll = now
                         # Fire and forget the poll so we don't block the reaper for other sessions
@@ -573,7 +598,7 @@ class SessionManager:
         original_sigterm = signal.getsignal(signal.SIGTERM)
         original_sigint = signal.getsignal(signal.SIGINT)
 
-        def _handle_sigterm(signum: int, frame: object) -> None:
+        def _handle_sigterm(_signum: int, _frame: object) -> None:
             self.destroy_all()
             if original_sigterm and callable(original_sigterm):
                 signal.signal(signal.SIGTERM, original_sigterm)
@@ -581,7 +606,7 @@ class SessionManager:
                 signal.signal(signal.SIGTERM, signal.SIG_DFL)
             signal.raise_signal(signal.SIGTERM)
 
-        def _handle_sigint(signum: int, frame: object) -> None:
+        def _handle_sigint(_signum: int, _frame: object) -> None:
             self.destroy_all()
             if original_sigint and callable(original_sigint):
                 signal.signal(signal.SIGINT, original_sigint)
@@ -596,6 +621,7 @@ class SessionManager:
 # ---------------------------------------------------------------------------
 # IsolatedSession — async context manager for single-session lifecycle
 # ---------------------------------------------------------------------------
+
 
 class IsolatedSession:
     """Async context manager that owns the full lifecycle of one agent session."""

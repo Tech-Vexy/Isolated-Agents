@@ -13,13 +13,14 @@ from isolated_agents_sdk.adapters.audit.types import (
     EventType,
 )
 
+
 class CompositeAuditAdapter(AuditAdapter):
     """Audit adapter that broadcasts events to multiple other adapters.
-    
+
     This allows simultaneous logging to persistent storage (e.g. file, DB)
     and real-time reporting (e.g. terminal telemetry, Datadog).
     """
-    
+
     def __init__(self, adapters: list[AuditAdapter]):
         super().__init__()
         self._adapters = adapters
@@ -28,7 +29,7 @@ class CompositeAuditAdapter(AuditAdapter):
     async def initialize(self) -> None:
         if self._initialized:
             return
-        
+
         # Initialize all sub-adapters
         tasks = [adapter.initialize() for adapter in self._adapters]
         if tasks:
@@ -38,7 +39,7 @@ class CompositeAuditAdapter(AuditAdapter):
     async def cleanup(self) -> None:
         if not self._initialized:
             return
-            
+
         tasks = [adapter.cleanup() for adapter in self._adapters]
         if tasks:
             await asyncio.gather(*tasks)
@@ -59,7 +60,7 @@ class CompositeAuditAdapter(AuditAdapter):
         # We fire and forget or gather. Logging should generally not block excessively.
         # Returning the event ID from the first adapter that provides one.
         main_event_id = ""
-        
+
         for i, adapter in enumerate(self._adapters):
             try:
                 event_id = await adapter.log_event(
@@ -78,7 +79,7 @@ class CompositeAuditAdapter(AuditAdapter):
             except Exception:
                 # We don't want one failing adapter to kill the whole logging process
                 pass
-                
+
         return main_event_id
 
     async def query_events(self, query: AuditQuery) -> list[AuditEvent]:
@@ -113,7 +114,9 @@ class CompositeAuditAdapter(AuditAdapter):
         return {}
 
     async def delete_events(self, query: AuditQuery) -> int:
-        results = await asyncio.gather(*[adapter.delete_events(query) for adapter in self._adapters], return_exceptions=True)
+        results = await asyncio.gather(
+            *[adapter.delete_events(query) for adapter in self._adapters], return_exceptions=True
+        )
         return sum(r for r in results if isinstance(r, int))
 
     async def export_events(self, **kwargs) -> str:

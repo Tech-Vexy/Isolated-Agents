@@ -10,38 +10,38 @@ from typing import Any, Optional
 
 class EventType(str, Enum):
     """Audit event types."""
-    
+
     # Container lifecycle
     CONTAINER_CREATED = "container_created"
     CONTAINER_STARTED = "container_started"
     CONTAINER_STOPPED = "container_stopped"
     CONTAINER_DESTROYED = "container_destroyed"
-    
+
     # Agent execution
     AGENT_STARTED = "agent_started"
     AGENT_COMPLETED = "agent_completed"
     AGENT_FAILED = "agent_failed"
     AGENT_TIMEOUT = "agent_timeout"
-    
+
     # Policy enforcement
     POLICY_VALIDATED = "policy_validated"
     POLICY_VIOLATION = "policy_violation"
     NETWORK_BLOCKED = "network_blocked"
     RESOURCE_LIMIT_EXCEEDED = "resource_limit_exceeded"
-    
+
     # Artifact management
     ARTIFACT_STORED = "artifact_stored"
     ARTIFACT_RETRIEVED = "artifact_retrieved"
     ARTIFACT_DELETED = "artifact_deleted"
-    
+
     # Session management
     SESSION_CREATED = "session_created"
     SESSION_CLOSED = "session_closed"
-    
+
     # Security events
     SECURITY_VIOLATION = "security_violation"
     UNAUTHORIZED_ACCESS = "unauthorized_access"
-    
+
     # System events
     SYSTEM_ERROR = "system_error"
     SYSTEM_WARNING = "system_warning"
@@ -51,7 +51,7 @@ class EventType(str, Enum):
 @dataclass
 class AuditEvent:
     """Audit event record.
-    
+
     Attributes:
         event_id: Unique event identifier
         event_type: Type of event
@@ -63,6 +63,7 @@ class AuditEvent:
         severity: Event severity (info, warning, error, critical)
         tags: Optional key-value tags
     """
+
     event_id: str
     event_type: EventType
     timestamp: datetime
@@ -77,7 +78,7 @@ class AuditEvent:
 @dataclass
 class AuditQuery:
     """Query parameters for audit log search.
-    
+
     Attributes:
         session_id: Filter by session ID
         agent_id: Filter by agent ID
@@ -89,6 +90,7 @@ class AuditQuery:
         limit: Maximum number of results
         offset: Pagination offset
     """
+
     session_id: Optional[str] = None
     agent_id: Optional[str] = None
     user_id: Optional[str] = None
@@ -103,7 +105,7 @@ class AuditQuery:
 @dataclass
 class AuditStats:
     """Audit log statistics.
-    
+
     Attributes:
         total_events: Total number of events
         events_by_type: Count of events by type
@@ -113,6 +115,7 @@ class AuditStats:
         oldest_event: Timestamp of oldest event
         newest_event: Timestamp of newest event
     """
+
     total_events: int
     events_by_type: dict[str, int] = field(default_factory=dict)
     events_by_severity: dict[str, int] = field(default_factory=dict)
@@ -120,5 +123,6 @@ class AuditStats:
     unique_agents: int = 0
     oldest_event: Optional[datetime] = None
     newest_event: Optional[datetime] = None
+
 
 # Made with Bob

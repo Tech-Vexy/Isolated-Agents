@@ -9,7 +9,7 @@ This package provides pluggable adapters for:
 Example usage:
     from isolated_agents_sdk.adapters.container import PodmanAdapter
     from isolated_agents_sdk.factory import AdapterFactory
-    
+
     # Register and create adapter
     adapter = await AdapterFactory.create_container_adapter("podman")
 """

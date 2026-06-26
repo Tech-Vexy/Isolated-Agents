@@ -25,6 +25,7 @@ from isolated_agents_sdk.models import AuditEvent
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 async def _capture_stderr(logger: AuditLogger, event_type: str, **kwargs) -> dict:
     """Call log_event and return the parsed JSON entry captured from stderr."""
     buf = io.StringIO()
@@ -60,11 +61,14 @@ class TestStructuredLogEntry:
     """Each event type produces a valid JSON entry with all required fields."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("event_type", [
-        "container_created",
-        "agent_launched",
-        "container_destroyed",
-    ])
+    @pytest.mark.parametrize(
+        "event_type",
+        [
+            "container_created",
+            "agent_launched",
+            "container_destroyed",
+        ],
+    )
     async def test_non_violation_event_emits_required_fields(self, event_type):
         logger = AuditLogger(log_output_path=None)
         entry = await _capture_stderr(logger, event_type)
@@ -151,6 +155,7 @@ class TestStructuredLogEntry:
 #                   agent_id, and attempted_action
 # ---------------------------------------------------------------------------
 
+
 class TestViolationEventFields:
     """Violation events must carry violation_type and attempted_action in payload."""
 
@@ -231,6 +236,7 @@ class TestViolationEventFields:
 # Requirement 8.3 – Write to file when log_output_path is set
 # ---------------------------------------------------------------------------
 
+
 class TestLogRoutingToFile:
     """When log_output_path is provided, entries go to that file, not stderr."""
 
@@ -303,6 +309,7 @@ class TestLogRoutingToFile:
 # Requirement 8.4 – Write to stderr when no log_output_path is specified
 # ---------------------------------------------------------------------------
 
+
 class TestLogRoutingToStderr:
     """When log_output_path is None, entries go to stderr."""
 
@@ -356,6 +363,7 @@ class TestLogRoutingToStderr:
 # ---------------------------------------------------------------------------
 # emit() method – direct AuditEvent emission
 # ---------------------------------------------------------------------------
+
 
 class TestEmitMethod:
     """AuditLogger.emit() accepts an AuditEvent directly."""

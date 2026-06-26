@@ -23,6 +23,7 @@ def validator() -> PolicyValidator:
 # Default values when None is passed
 # ---------------------------------------------------------------------------
 
+
 class TestDefaultPolicy:
     @pytest.mark.asyncio
     async def test_returns_policy_instance(self, validator):
@@ -95,6 +96,7 @@ class TestDefaultPolicy:
 # Unknown field rejection (Requirement 10.5)
 # ---------------------------------------------------------------------------
 
+
 class TestUnknownFieldRejection:
     def _from_json_with_extra(self, extra: dict) -> None:
         data = {"cpu_cores": 1.0, **extra}
@@ -134,6 +136,7 @@ class TestUnknownFieldRejection:
 # ---------------------------------------------------------------------------
 # Invalid field type rejection (Requirement 10.6)
 # ---------------------------------------------------------------------------
+
 
 class TestInvalidFieldTypeRejection:
     def _from_json(self, data: dict) -> None:
