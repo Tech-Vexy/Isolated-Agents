@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from datetime import datetime
@@ -269,13 +270,16 @@ class FileAuditAdapter(AuditAdapter):
                 continue
             
             # Rewrite log file without deleted events
-            try:
+            def _write_events():
                 with log_file.open("w") as f:
                     for event in events:
                         if isinstance(event, AuditEvent):
                             f.write(self._serialize_event(event) + "\n")
                         else:
                             f.write(event + "\n")
+
+            try:
+                await asyncio.to_thread(_write_events)
             except Exception as e:
                 raise AdapterOperationError(
                     f"Failed to rewrite log file: {e}"
